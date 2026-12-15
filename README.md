@@ -2,7 +2,7 @@
 
 My portfolio site: one project per screen, with a WebGL transition between project screenshots.
 
-**Live:** coming soon on Cloudflare Pages.
+**Live:** [moeyo777.pages.dev](https://moeyo777.pages.dev)
 
 ## Projects shown
 
