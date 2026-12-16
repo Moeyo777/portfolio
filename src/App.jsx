@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ABOUT, PROJECTS } from './projects.js';
+import { PROJECTS } from './projects.js';
 import Loader from './components/Loader.jsx';
 import Header from './components/Header.jsx';
 import Stage from './components/Stage.jsx';
@@ -7,6 +7,7 @@ import ListView from './components/ListView.jsx';
 import Footer from './components/Footer.jsx';
 import Cursor from './components/Cursor.jsx';
 import Panel, { Facts, Links } from './components/Panel.jsx';
+import AboutReel from './components/AboutReel.jsx';
 import useReducedMotion from './useReducedMotion.js';
 
 const STEP_LOCK_MS = 1200; // one wheel gesture or swipe moves one project
@@ -75,10 +76,8 @@ export default function App() {
         </Panel>
       )}
       {panel?.type === 'about' && (
-        <Panel title="Moeyo777" reduced={reduced} onClosed={() => setPanel(null)}>
-          <p className="panel-lead">{ABOUT.lead}</p>
-          <Facts rows={ABOUT.principles} />
-          <Links links={ABOUT.links} />
+        <Panel className="reel" reduced={reduced} onClosed={() => setPanel(null)}>
+          <AboutReel reduced={reduced} />
         </Panel>
       )}
       <Cursor />

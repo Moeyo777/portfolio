@@ -7,7 +7,8 @@ const CLOSE_S = 0.35;
 
 // A full-screen sheet that rises from the bottom (a project's case, or About) and drops back down to close.
 // Esc and the Close button close it; focus moves into it and back to where it was.
-export default function Panel({ title, font, onClosed, reduced, children }) {
+// With no title, children fill the sheet themselves (the About reel brings its own heading and scroller).
+export default function Panel({ title, font, className, onClosed, reduced, children }) {
   const ref = useRef(null);
   const closing = useRef(false);
 
@@ -34,12 +35,14 @@ export default function Panel({ title, font, onClosed, reduced, children }) {
   }, []);
 
   return (
-    <div className="panel" ref={ref} role="dialog" aria-modal="true" aria-labelledby="panel-title">
+    <div className={className ? `panel ${className}` : 'panel'} ref={ref} role="dialog" aria-modal="true" aria-labelledby="panel-title">
       <button type="button" className="panel-close label" onClick={close}>Close ✕</button>
-      <div className="panel-body">
-        <h2 id="panel-title" className="panel-title" style={font && { fontFamily: `"${font}"` }}>{title}</h2>
-        {children}
-      </div>
+      {title ? (
+        <div className="panel-body">
+          <h2 id="panel-title" className="panel-title" style={font && { fontFamily: `"${font}"` }}>{title}</h2>
+          {children}
+        </div>
+      ) : children}
     </div>
   );
 }

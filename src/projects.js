@@ -36,13 +36,31 @@ export const PROJECTS = [
     font: 'Galmuri11', track: '0' }, // pixel type, for something about keyboards
 ];
 
+// The About reel. Every line is a fact the owner chose to show (2026-12-16): vibe coder, and minirang as "my man".
 export const ABOUT = {
-  lead: 'Building small, carefully made tools for the web and the Windows desktop.',
-  principles: [
-    ['Small and complete', 'Ship one focused tool and finish it properly before starting the next.'],
-    ['Accessible by default', 'Keyboard shortcuts, visible focus, screen-reader text and reduced-motion support.'],
-    ['Private by default', 'No accounts, no tracking, and no personal data leaving the device.'],
-    ['Documented', 'Every project has a clear README and versioned releases.'],
+  lead: 'I build software by talking to AI. I describe what I want in Korean, run what comes back, and keep going until it feels right.',
+  marquee: [
+    ['Describe', 'Generate', 'Run it', 'Break it', 'Fix it', 'Ship it'],
+    ['Korean in', 'Rust and JavaScript out', 'Windows', 'Web', 'Made with AI'],
   ],
+  loop: [
+    ['Describe', 'Say what the tool should do, in plain Korean.'],
+    ['Generate', 'AI writes the code. I never type it.'],
+    ['Try it', 'Use it like anyone would, and catch what feels off.'],
+    ['Fix or ship', 'Send it back with notes, or put it out.'],
+  ],
+  stats: [[5, 'tools made'], [2, 'public on GitHub'], [33, 'widgets in Wedget'], [0, 'lines typed by hand']],
+  principles: [
+    ['Small', 'One focused tool, finished properly before the next.'],
+    ['Accessible', 'Keyboard shortcuts, visible focus, screen-reader text, reduced motion.'],
+    ['Private', 'No accounts, no tracking, nothing leaves the device.'],
+    ['Documented', 'A clear README and versioned releases for every project.'],
+  ],
+  myMan: {
+    login: 'minirang',
+    avatar: 'https://avatars.githubusercontent.com/u/220184520?v=4&s=320',
+    lines: ['A Korean student who makes programming languages for fun.', 'Made JeomLang, a language written in nothing but dots.', 'We share the minirang-org team on GitHub.'],
+    href: 'https://github.com/minirang',
+  },
   links: [['GitHub', 'https://github.com/Moeyo777']],
 };

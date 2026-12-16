@@ -1,0 +1,93 @@
+/* About reel: one endless scroll inside the panel. Motion is transform, opacity and clip-path only. */
+.panel.reel { padding: 0; overflow: hidden; }
+.panel.reel .panel-close { z-index: 2; }
+.reel-scroll { height: 100%; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
+.reel-scroll::-webkit-scrollbar { display: none; }
+.reel-copy > section { padding: clamp(72px, 12vh, 140px) var(--pad); }
+.reel-kicker { color: var(--muted); }
+
+/* reveal: off when it leaves, so each pass plays it again */
+[data-reveal] { opacity: 0; transform: translateY(28px); transition: opacity 0.6s var(--ease-out), transform 0.9s var(--ease-out); }
+[data-reveal].in { opacity: 1; transform: none; }
+
+/* hero: two words drift apart as the section scrolls */
+.reel-hero { min-height: 100vh; display: grid; align-content: center; gap: clamp(24px, 4vh, 48px); overflow: hidden; }
+.reel-big { display: grid; font-weight: 600; font-size: clamp(96px, 25vw, 440px); line-height: 0.8; letter-spacing: -0.06em; text-transform: uppercase; text-align: center; }
+.drift-line { display: block; white-space: nowrap; }
+.drift-line > span { display: inline-block; will-change: transform; }
+.drift-line + .drift-line > span { color: transparent; -webkit-text-stroke: 2px var(--ink); }
+.reel-lead { font-size: clamp(22px, 2.6vw, 38px); line-height: 1.25; max-width: 30ch; margin: 0 auto; text-align: center; }
+
+/* band: two endless rows, leaning with scroll speed */
+.reel-band { display: grid; gap: 8px; border-block: 1px solid #262626; overflow: hidden; padding-inline: 0 !important; }
+.marquee { overflow: hidden; will-change: transform; }
+.marquee-track { display: flex; width: max-content; animation: reel-marquee 32s linear infinite; }
+.marquee-track.reverse { animation-direction: reverse; animation-duration: 40s; }
+.marquee-track > span { display: flex; }
+.marquee-track span span { display: inline-flex; align-items: center; gap: 0.35em; padding-right: 0.35em;
+  font-size: clamp(44px, 7.5vw, 128px); font-weight: 600; letter-spacing: -0.04em; text-transform: uppercase; line-height: 1.05; }
+.marquee-track.reverse span span { color: transparent; -webkit-text-stroke: 1.5px var(--ink); }
+.marquee-track i { font-style: normal; font-size: 0.4em; color: var(--muted); -webkit-text-stroke: 0; }
+@keyframes reel-marquee { to { transform: translateX(-50%); } }
+
+/* loop: each step's title rises out of a mask */
+.reel-loop ol { list-style: none; display: grid; margin-top: 32px; border-top: 1px solid #262626; }
+.reel-loop li { display: grid; grid-template-columns: 64px minmax(0, 1.4fr) minmax(0, 1fr); align-items: end; gap: 24px;
+  padding: 28px 0; border-bottom: 1px solid #262626; transform: none; }
+.loop-no { color: var(--muted); padding-bottom: 0.9em; }
+.loop-title { display: block; overflow: hidden; padding-bottom: 0.06em; }
+.loop-title span { display: block; font-size: clamp(48px, 8.5vw, 150px); font-weight: 600; line-height: 0.9; letter-spacing: -0.05em;
+  text-transform: uppercase; transform: translateY(105%); transition: transform 0.9s var(--ease-out) calc(var(--i, 0) * 60ms); }
+.reel-loop li.in .loop-title span { transform: none; }
+.loop-line { font-size: clamp(16px, 1.4vw, 20px); line-height: 1.4; color: var(--muted); padding-bottom: 0.6em; }
+
+/* stats: numbers count up on arrival */
+.reel-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px; }
+.stat { display: grid; gap: 12px; border-top: 1px solid var(--ink); padding-top: 20px; }
+.stat-num { font-size: clamp(88px, 13vw, 230px); font-weight: 600; line-height: 0.85; letter-spacing: -0.06em; font-variant-numeric: tabular-nums; }
+.stat .label { color: var(--muted); }
+
+/* principles: outlined words fill from the left */
+.reel-principles { display: grid; gap: 8px; }
+.principle { display: grid; grid-template-columns: minmax(0, auto) minmax(0, 1fr); align-items: center; gap: 32px; transform: none; opacity: 1; }
+.principle-word { position: relative; font-size: clamp(56px, 11vw, 200px); font-weight: 600; line-height: 0.95; letter-spacing: -0.05em;
+  text-transform: uppercase; color: transparent; -webkit-text-stroke: 1.5px #5a5a5a; }
+.principle-word::after { content: attr(data-text); position: absolute; inset: 0; color: var(--ink); -webkit-text-stroke: 0;
+  clip-path: inset(0 100% 0 0); transition: clip-path 1.1s var(--ease-out); }
+.principle.in .principle-word::after { clip-path: inset(0 0 0 0); }
+.principle-line { color: var(--muted); font-size: clamp(15px, 1.3vw, 19px); line-height: 1.4; max-width: 32ch; }
+
+/* my man: a turning ring of words around the avatar */
+.reel-man { min-height: 100vh; display: grid; justify-items: center; align-content: center; gap: 28px; text-align: center; }
+.man-card { display: grid; justify-items: center; gap: 20px; text-decoration: none; }
+.man-ring { position: relative; width: clamp(240px, 30vw, 380px); aspect-ratio: 1; display: grid; place-items: center; }
+.man-ring svg { position: absolute; inset: 0; width: 100%; height: 100%; animation: reel-spin 18s linear infinite; }
+.man-ring text { fill: var(--ink); font-family: var(--mono); font-size: 13.4px; letter-spacing: 0.2em; }
+.man-ring img { width: 66%; aspect-ratio: 1; border-radius: 50%; object-fit: cover; filter: grayscale(1) contrast(1.05);
+  transition: filter 0.4s ease, transform 0.4s var(--ease-out); }
+.man-name { font-size: clamp(64px, 12vw, 210px); font-weight: 600; line-height: 0.85; letter-spacing: -0.06em; }
+.man-go { color: var(--muted); }
+.man-lines { display: grid; gap: 4px; color: var(--muted); font-size: clamp(16px, 1.5vw, 21px); line-height: 1.45; }
+@media (hover: hover) and (pointer: fine) {
+  .man-card:hover img { filter: grayscale(0); transform: scale(1.03); }
+  .man-card:hover .man-go { color: var(--ink); }
+}
+@keyframes reel-spin { to { transform: rotate(360deg); } }
+
+/* end: the cue that the reel goes round again */
+.reel-end { display: grid; justify-items: center; gap: 28px; padding-bottom: clamp(120px, 20vh, 220px) !important; }
+.reel-again { font-size: clamp(56px, 10vw, 180px); font-weight: 600; letter-spacing: -0.05em; text-transform: uppercase; color: #3a3a3a; }
+
+@media (max-width: 760px) {
+  .reel-loop li { grid-template-columns: 1fr; gap: 8px; }
+  .loop-no, .loop-line { padding-bottom: 0; }
+  .reel-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 40px; }
+  .principle { grid-template-columns: 1fr; gap: 6px; }
+  .drift-line + .drift-line > span { -webkit-text-stroke-width: 1.5px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-reveal] { transform: none; transition: opacity 0.3s ease; }
+  .loop-title span, .principle-word::after { transform: none; clip-path: none; transition: none; }
+  .marquee-track, .man-ring svg { animation: none; }
+}
