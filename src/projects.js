@@ -36,7 +36,7 @@ export const PROJECTS = [
     font: 'Galmuri11', track: '0' }, // pixel type, for something about keyboards
 ];
 
-// The About reel. Every line is a fact the owner chose to show (2026-12-16): vibe coder, and minirang as "my man".
+// The About reel. Every line is a fact the owner chose to show (2026-12-16): vibe coder, and minirang as "my man" (2026-12-16: the small label reads "Shout out to").
 export const ABOUT = {
   lead: 'YEH, THAT\'S WHAT I AM',
   marquee: [

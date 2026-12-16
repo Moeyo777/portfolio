@@ -227,12 +227,12 @@ function Copy({ real }) {
       </section>
 
       <section className="reel-man" data-reveal>
-        <p className="label reel-kicker">My man</p>
+        <p className="label reel-kicker">Shout out to</p>
         <a className="man-card" tabIndex={tab} href={myMan.href} target="_blank" rel="noreferrer">
           <span className="man-ring" aria-hidden="true">
             <svg viewBox="0 0 200 200">
               <path id={real ? 'ring-path' : undefined} fill="none" d="M100,100 m-84,0 a84,84 0 1,1 168,0 a84,84 0 1,1 -168,0" />
-              <text><textPath href="#ring-path" textLength="526" lengthAdjust="spacing">MY MAN · MY MAN · MY MAN · MY MAN · </textPath></text>
+              <text><textPath href="#ring-path" textLength="523" lengthAdjust="spacing">MY MAN · MY MAN · MY MAN · MY MAN · </textPath></text>
             </svg>
             <img src={myMan.avatar} alt="" loading="lazy" />
           </span>
