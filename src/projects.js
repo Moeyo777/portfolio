@@ -43,19 +43,9 @@ export const ABOUT = {
     ['Describe', 'Generate', 'Run it', 'Break it', 'Fix it', 'Ship it'],
     ['Korean in', 'Rust and JavaScript out', 'Windows', 'Web', 'Made with AI'],
   ],
-  loop: [
-    ['Describe', 'Say what the tool should do, in plain Korean'],
-    ['Generate', 'AI writes the code. I never type it'],
-    ['Try it', 'Use it like anyone would, and catch what feels off'],
-    ['Fix or ship', 'Send it back with notes, or put it out'],
-  ],
+  loop: ['Describe', 'Generate', 'Try it', 'Fix or ship'],
   stats: [[5, 'tools made'], [2, 'public on GitHub'], [33, 'widgets in Wedget'], [0, 'lines typed by hand']],
-  principles: [
-    ['Small', 'One focused tool, finished properly before the next'],
-    ['Accessible', 'Keyboard shortcuts, visible focus, screen-reader text, reduced motion'],
-    ['Private', 'No accounts, no tracking, nothing leaves the device'],
-    ['Documented', 'A clear README and versioned releases for every project'],
-  ],
+  principles: ['Small', 'Accessible', 'Private', 'Documented'],
   myMan: {
     login: 'minirang',
     avatar: 'https://avatars.githubusercontent.com/u/220184520?v=4&s=320',

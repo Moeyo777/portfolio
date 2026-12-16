@@ -9,6 +9,7 @@
 /* reveal: off when it leaves, so each pass plays it again */
 [data-reveal] { opacity: 0; transform: translateY(28px); transition: opacity 0.6s var(--ease-out), transform 0.9s var(--ease-out); }
 [data-reveal].in { opacity: 1; transform: none; }
+.no-anim *, .no-anim *::after { transition: none !important; }
 
 /* hero: two words drift apart as the section scrolls */
 .reel-hero { min-height: 100vh; display: grid; align-content: center; gap: clamp(24px, 4vh, 48px); overflow: hidden; }
@@ -20,7 +21,7 @@
 
 /* band: two endless rows, leaning with scroll speed */
 .reel-band { display: grid; gap: 8px; border-block: 1px solid #262626; overflow: hidden; padding-inline: 0 !important; }
-.marquee { overflow: hidden; will-change: transform; }
+.marquee { overflow: hidden; } /* no will-change: a layer would be rasterised once and blur when it skews */
 .marquee-track { display: flex; width: max-content; animation: reel-marquee 32s linear infinite; }
 .marquee-track.reverse { animation-direction: reverse; animation-duration: 40s; }
 .marquee-track > span { display: flex; }
@@ -32,14 +33,13 @@
 
 /* loop: each step's title rises out of a mask */
 .reel-loop ol { list-style: none; display: grid; margin-top: 32px; border-top: 1px solid #262626; }
-.reel-loop li { display: grid; grid-template-columns: 64px minmax(0, 1.4fr) minmax(0, 1fr); align-items: end; gap: 24px;
+.reel-loop li { display: grid; grid-template-columns: 64px minmax(0, 1fr); align-items: end; gap: 24px;
   padding: 28px 0; border-bottom: 1px solid #262626; transform: none; }
 .loop-no { color: var(--muted); padding-bottom: 0.9em; }
 .loop-title { display: block; overflow: hidden; padding-bottom: 0.06em; }
 .loop-title span { display: block; font-size: clamp(48px, 8.5vw, 150px); font-weight: 600; line-height: 0.9; letter-spacing: -0.05em;
   text-transform: uppercase; transform: translateY(105%); transition: transform 0.9s var(--ease-out) calc(var(--i, 0) * 60ms); }
 .reel-loop li.in .loop-title span { transform: none; }
-.loop-line { font-size: clamp(16px, 1.4vw, 20px); line-height: 1.4; color: var(--muted); padding-bottom: 0.6em; }
 
 /* stats: numbers count up on arrival */
 .reel-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px; }
@@ -49,13 +49,12 @@
 
 /* principles: outlined words fill from the left */
 .reel-principles { display: grid; gap: 8px; }
-.principle { display: grid; grid-template-columns: minmax(0, auto) minmax(0, 1fr); align-items: center; gap: 32px; transform: none; opacity: 1; }
-.principle-word { position: relative; font-size: clamp(56px, 11vw, 200px); font-weight: 600; line-height: 0.95; letter-spacing: -0.05em;
+.principle { transform: none; opacity: 1; }
+.principle-word { position: relative; display: inline-block; font-size: clamp(56px, 11vw, 200px); font-weight: 600; line-height: 0.95; letter-spacing: -0.05em;
   text-transform: uppercase; color: transparent; -webkit-text-stroke: 1.5px #5a5a5a; }
 .principle-word::after { content: attr(data-text); position: absolute; inset: 0; color: var(--ink); -webkit-text-stroke: inherit; -webkit-text-stroke-color: var(--ink);
   clip-path: inset(-0.1em 100% -0.1em -0.1em); transition: clip-path 1.1s var(--ease-out); }
 .principle.in .principle-word::after { clip-path: inset(-0.1em -0.1em -0.1em -0.1em); } /* past the box, so the outline is covered to the last letter */
-.principle-line { color: var(--muted); font-size: clamp(15px, 1.3vw, 19px); line-height: 1.4; max-width: 32ch; }
 
 /* my man: a turning ring of words around the avatar */
 .reel-man { min-height: 100vh; display: grid; justify-items: center; align-content: center; gap: 28px; text-align: center; }
@@ -79,9 +78,8 @@
 
 @media (max-width: 760px) {
   .reel-loop li { grid-template-columns: 1fr; gap: 8px; }
-  .loop-no, .loop-line { padding-bottom: 0; }
+  .loop-no { padding-bottom: 0; }
   .reel-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 40px; }
-  .principle { grid-template-columns: 1fr; gap: 6px; }
   .drift-line + .drift-line > span { -webkit-text-stroke-width: 1.5px; }
 }
 

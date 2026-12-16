@@ -7,6 +7,7 @@ const COPIES = 3; // the middle copy is the real one; the outer two let the scro
 const DRIFT_VW = 18; // how far the hero words slide apart across their section
 const SKEW_MAX = 8; // degrees the marquee leans at full scroll speed
 const COUNT_S = 1.4;
+const SHOW_AT = 0.25; // share of a block on screen before it plays
 
 // About, as one reel that never ends: scroll past the last section and the first one is there again.
 // Reveals replay on every pass; nothing here moves unless its own section is on screen.
@@ -26,21 +27,24 @@ export default function AboutReel({ reduced }) {
     let lastTop = el.scrollTop;
     let velocity = 0;
     const onScroll = () => {
-      if (el.scrollTop < height * 0.5) el.scrollTop += height;
-      else if (el.scrollTop > height * 1.5) el.scrollTop -= height;
+      if (el.scrollTop < height * 0.5) { el.scrollTop += height; carry(el, 0, 1); } // first half of copy 0 becomes copy 1
+      else if (el.scrollTop > height * 1.5) { el.scrollTop -= height; carry(el, 1, 0); } // second half of copy 1 becomes copy 0
       const delta = el.scrollTop - lastTop;
       if (Math.abs(delta) < height * 0.5) velocity = delta; // ignore the wrap jump itself
       lastTop = el.scrollTop;
     };
     el.addEventListener('scroll', onScroll, { passive: true });
 
-    // Reveals: on when a block enters, off when it leaves, so the next pass plays them again.
+    // Reveals: play once as a block comes into view; reset only when it is fully off screen, so the next pass plays it again.
     const io = new IntersectionObserver((entries) => {
       for (const e of entries) {
-        e.target.classList.toggle('in', e.isIntersecting);
-        if (e.isIntersecting && e.target.dataset.count !== undefined) countUp(e.target, reduced);
+        const t = e.target;
+        if (!e.isIntersecting) { t.classList.remove('in'); continue; }
+        if (e.intersectionRatio < SHOW_AT || t.classList.contains('in')) continue;
+        t.classList.add('in');
+        if (t.dataset.count !== undefined) countUp(t, reduced);
       }
-    }, { root: el, threshold: 0.35 });
+    }, { root: el, threshold: [0, SHOW_AT] });
     el.querySelectorAll('[data-reveal]').forEach((n) => io.observe(n));
 
     if (reduced) {
@@ -84,6 +88,20 @@ export default function AboutReel({ reduced }) {
   );
 }
 
+// After a wrap the reader sees copy `to` where copy `from` was: give it the same reveal state, with transitions off for that frame.
+function carry(scroller, from, to) {
+  const copies = scroller.querySelectorAll('.reel-copy');
+  const src = copies[from].querySelectorAll('[data-reveal]');
+  const dst = copies[to].querySelectorAll('[data-reveal]');
+  scroller.classList.add('no-anim');
+  dst.forEach((n, i) => {
+    n.classList.toggle('in', src[i].classList.contains('in'));
+    if (n.dataset.count !== undefined) n.querySelector('.stat-num').textContent = n.dataset.count;
+  });
+  void scroller.offsetHeight; // apply the new state before transitions come back
+  scroller.classList.remove('no-anim');
+}
+
 function countUp(node, reduced) {
   const to = Number(node.dataset.count);
   const out = node.querySelector('.stat-num');
@@ -95,9 +113,11 @@ function countUp(node, reduced) {
   });
 }
 
-// One full pass of the reel. Only the real copy is reachable by keyboard and screen readers.
+// One full pass of the reel. The reader scrolls through copies 0 and 1, so both take clicks;
+// only the real copy is reachable by keyboard and screen readers.
 function Copy({ real }) {
-  const hidden = real ? {} : { 'aria-hidden': true, inert: true };
+  const hidden = real ? {} : { 'aria-hidden': true };
+  const tab = real ? undefined : -1;
   const { lead, marquee, loop, stats, principles, myMan, links } = ABOUT;
   return (
     <div className="reel-copy" {...hidden}>
@@ -127,11 +147,10 @@ function Copy({ real }) {
       <section className="reel-loop">
         <p className="label reel-kicker" data-reveal>The loop</p>
         <ol>
-          {loop.map(([title, line], n) => (
+          {loop.map((title, n) => (
             <li key={title} data-reveal style={{ '--i': n }}>
               <span className="label loop-no">0{n + 1}</span>
               <span className="loop-title"><span>{title}</span></span>
-              <span className="loop-line">{line}</span>
             </li>
           ))}
         </ol>
@@ -148,17 +167,16 @@ function Copy({ real }) {
 
       <section className="reel-principles">
         <p className="label reel-kicker" data-reveal>What I hold to</p>
-        {principles.map(([word, line]) => (
+        {principles.map((word) => (
           <div className="principle" key={word} data-reveal>
             <span className="principle-word" data-text={word}>{word}</span>
-            <span className="principle-line">{line}</span>
           </div>
         ))}
       </section>
 
       <section className="reel-man" data-reveal>
         <p className="label reel-kicker">My man</p>
-        <a className="man-card" href={myMan.href} target="_blank" rel="noreferrer">
+        <a className="man-card" tabIndex={tab} href={myMan.href} target="_blank" rel="noreferrer">
           <span className="man-ring" aria-hidden="true">
             <svg viewBox="0 0 200 200">
               <path id={real ? 'ring-path' : undefined} fill="none" d="M100,100 m-84,0 a84,84 0 1,1 168,0 a84,84 0 1,1 -168,0" />
@@ -175,7 +193,7 @@ function Copy({ real }) {
         <p className="reel-again" data-reveal>Again <span aria-hidden="true">↓</span></p>
         <p className="panel-links">
           {links.map(([label, href]) => (
-            <a key={href} className="label" href={href} target="_blank" rel="noreferrer">{label} ↗</a>
+            <a key={href} className="label" tabIndex={tab} href={href} target="_blank" rel="noreferrer">{label} ↗</a>
           ))}
         </p>
       </section>

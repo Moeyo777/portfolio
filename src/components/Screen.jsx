@@ -90,6 +90,20 @@ function compile(gl) {
   return { program, buffer, loc };
 }
 
+// A screenshot bigger than the screen is scaled down once by the browser's own high-quality resampler:
+// without mipmaps (WebGL1, non-power-of-two) the shader would skip pixels and text would shimmer.
+// shortcut: sized for the canvas at load time; a much larger window later gets the same picture.
+function shrink(img, width) {
+  if (!width || img.naturalWidth <= width) return img;
+  const c = document.createElement('canvas');
+  c.width = width;
+  c.height = Math.round(width * img.naturalHeight / img.naturalWidth);
+  const g = c.getContext('2d');
+  g.imageSmoothingQuality = 'high';
+  g.drawImage(img, 0, 0, c.width, c.height);
+  return c;
+}
+
 function makeTexture(gl, img) {
   const t = gl.createTexture();
   gl.bindTexture(gl.TEXTURE_2D, t);
@@ -143,7 +157,7 @@ export default function Screen({ project, projects, reduced }) {
       const img = new Image();
       img.onload = () => {
         if (!alive) return;
-        c.textures[p.id] = { tex: makeTexture(gl, img), aspect: img.naturalWidth / img.naturalHeight };
+        c.textures[p.id] = { tex: makeTexture(gl, shrink(img, Math.round(gl.canvas.clientWidth * Math.min(devicePixelRatio, MAX_DPR)))), aspect: img.naturalWidth / img.naturalHeight };
         setLoaded((n) => n + 1);
       };
       img.src = p.image;
