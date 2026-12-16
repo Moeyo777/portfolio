@@ -10,9 +10,8 @@ const { Engine, Bodies, Body, Composite, Events, Query, Sleeping } = Matter;
 
 const STEP = 1000 / 60;
 const GRAVITY = 0.003; // matter-js default is 0.001; three times that reads as a hard fall at screen scale
-const CAMERA_IN_MS = 600; // from My Man down to the heap
-const CAMERA_OUT_AT_MS = 1200; // then on down to the opening
-const CAMERA_OUT_MS = 750;
+const CAMERA_OUT_AT_MS = 1000; // the screen holds still where the scroll stopped, then follows the pieces down to the opening
+const CAMERA_OUT_MS = 900;
 const RELEASE_EVERY_MS = 22; // one letter after another
 const DROP_SPEED = 9; // px per step a letter leaves at
 const SPREAD = 3; // px per step of sideways drift, so the holes spread out
@@ -24,8 +23,12 @@ const DRAIN_AT_MS = 1250; // the floor gives way, outwards from the holes
 const DRAIN_STEP_MS = 30;
 const LET_GO_AT_MS = 1800; // whatever is still up there falls straight through
 const ARRIVE_BELOW = 24; // px under the heap's floor where a piece starts flying to its brick
-const FLIGHT_G = 0.004; // px per ms², the pull on a piece flying into its brick
-const FLIGHT_MS = [180, 520];
+const FLIGHT_G = 0.004; // px per ms², the pull on a spare falling out of sight
+const FLIGHT_MS = [320, 620];
+const FLIGHT_MS_PER_PX = 0.45;
+const LAND_FROM = 70; // px above its brick a piece comes down from, so it lands on the stack rather than sliding in
+const SETTLE_MS = 240; // the squash and wobble after landing
+const SQUASH = 0.16;
 const BRICK_GAP = 2;
 const USE_SHARE = 0.9; // share of the pieces the tower is planned with; the spares fall away, so a straggler never leaves a hole
 const BUILD_BY_MS = 3000;
@@ -39,6 +42,7 @@ const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 const easeOut = (u) => 1 - (1 - u) ** 3;
 const easeInOut = (u) => (u < 0.5 ? 4 * u * u * u : 1 - (-2 * u + 2) ** 3 / 2);
 const wrapAngle = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+const bezier = (p0, p1, p2, p3, u) => (1 - u) ** 3 * p0 + 3 * (1 - u) ** 2 * u * p1 + 3 * (1 - u) * u * u * p2 + u ** 3 * p3;
 const draw = (el, x, y, a, w, h, sx = 1, sy = 1) => {
   el.style.transform = `translate(${x - w / 2}px, ${y - h / 2}px) rotate(${a}rad) scale(${sx}, ${sy})`;
 };
@@ -143,7 +147,7 @@ export function runFall({ scroller, pile, quoteEls, items, driftPx, onDone }) {
     const b = p.body;
     Composite.remove(engine.world, b);
     const vy = Math.max(0, b.velocity.y) / STEP; // px per ms
-    const flight = { start: t, x0: b.position.x, y0: b.position.y, a0: wrapAngle(b.angle), vx: b.velocity.x / STEP, vy };
+    const flight = { start: t, x0: b.position.x, y0: b.position.y, a0: wrapAngle(b.angle), vx: b.velocity.x / STEP, vy, spin: b.angularVelocity / STEP };
     const slot = p.round || !slots.length ? null : take(p.w / p.h, slots[0].h);
     if (!slot) { // a spare: it falls on out of sight
       p.state = 'spare';
@@ -152,18 +156,25 @@ export function runFall({ scroller, pile, quoteEls, items, driftPx, onDone }) {
       p.el.style.opacity = '0';
       return;
     }
-    const dy = slot.y - flight.y0;
-    const time = dy > 0 ? (-vy + Math.sqrt(vy * vy + 2 * FLIGHT_G * dy)) / FLIGHT_G : FLIGHT_MS[0];
-    const T = clamp(time, FLIGHT_MS[0], FLIGHT_MS[1]);
+    const T = clamp(FLIGHT_MS[0] + Math.hypot(slot.x - flight.x0, slot.y - flight.y0) * FLIGHT_MS_PER_PX, FLIGHT_MS[0], FLIGHT_MS[1]);
     p.state = 'fly';
-    p.flight = { ...flight, T, slot, lift: dy > 0 ? clamp((vy * T) / dy, 0, 2) : null };
+    // a curve that leaves with the speed the piece fell at and comes down onto its brick from above
+    p.flight = { ...flight, T, slot, cx: flight.x0 + (flight.vx * T) / 3, cy: flight.y0 + (vy * T) / 3, lx: slot.x, ly: slot.y - LAND_FROM };
   };
   const fly = (p, t) => {
     const f = p.flight, s = f.slot, u = clamp((t - f.start) / f.T, 0, 1), e = easeOut(u);
-    const fy = f.lift === null ? e : f.lift * u + (1 - f.lift) * u * u; // keeps the speed it fell in with, then gravity
-    draw(p.el, f.x0 + (s.x - f.x0) * u, f.y0 + (s.y - f.y0) * fy, f.a0 * (1 - e), p.w, p.h,
-      1 + ((s.w - BRICK_GAP) / p.w - 1) * e, 1 + ((s.h - BRICK_GAP) / p.h - 1) * e);
-    if (u === 1) { p.state = 'set'; p.el.classList.add(s.look); }
+    const sx = (s.w - BRICK_GAP) / p.w, sy = (s.h - BRICK_GAP) / p.h;
+    if (u < 1) {
+      const a = (f.a0 + f.spin * (t - f.start) * (1 - u)) * (1 - e); // keeps tumbling, then rights itself on the way down
+      draw(p.el, bezier(f.x0, f.cx, f.lx, s.x, u), bezier(f.y0, f.cy, f.ly, s.y, u), a, p.w, p.h, 1 + (sx - 1) * e, 1 + (sy - 1) * e);
+      return;
+    }
+    if (p.state === 'fly') { p.state = 'land'; p.landAt = t; p.el.classList.add(s.look); }
+    const k = Math.min(1, (t - p.landAt) / SETTLE_MS);
+    const d = k === 1 ? 0 : Math.exp(-5 * k) * Math.cos(11 * k); // a damped bounce: squashed on impact, springing back
+    const h = s.h - BRICK_GAP;
+    draw(p.el, s.x, s.y + (SQUASH * d * h) / 2, 0, p.w, p.h, sx * (1 + SQUASH * 0.5 * d), sy * (1 - SQUASH * d));
+    if (k === 1) p.state = 'set';
   };
   const drift = (p, t) => {
     const f = p.flight, dt = t - f.start;
@@ -171,9 +182,7 @@ export function runFall({ scroller, pile, quoteEls, items, driftPx, onDone }) {
   };
 
   const camera = (t) => {
-    scroller.scrollTop = t < CAMERA_OUT_AT_MS
-      ? from + (atHeap - from) * easeInOut(Math.min(1, t / CAMERA_IN_MS))
-      : atHeap + (atHero - atHeap) * easeInOut(Math.min(1, (t - CAMERA_OUT_AT_MS) / CAMERA_OUT_MS));
+    scroller.scrollTop = from + (atHero - from) * easeInOut(clamp((t - CAMERA_OUT_AT_MS) / CAMERA_OUT_MS, 0, 1));
   };
 
   // Hacked for a moment: the bricks jitter and flicker out while the real words cut in, in slices.
@@ -259,12 +268,12 @@ export function runFall({ scroller, pile, quoteEls, items, driftPx, onDone }) {
       for (const p of pieces) {
         if ((p.state === 'heap' || p.state === 'fall') && p.body.position.y > H + ARRIVE_BELOW) arrive(p, t);
         if (p.state === 'heap' || p.state === 'fall') draw(p.el, p.body.position.x, p.body.position.y, p.body.angle, p.w, p.h);
-        else if (p.state === 'fly') fly(p, t);
+        else if (p.state === 'fly' || p.state === 'land') fly(p, t);
         else if (p.state === 'spare') drift(p, t);
       }
-      if (builtAt === Infinity && slots.every((s) => s.taken) && !pieces.some((p) => p.state === 'fly')) builtAt = t;
+      if (builtAt === Infinity && slots.every((s) => s.taken) && !pieces.some((p) => p.state === 'fly' || p.state === 'land')) builtAt = t;
       if (t >= Math.max(builtAt, CAMERA_OUT_AT_MS + CAMERA_OUT_MS) + HOLD_MS || t >= BUILD_BY_MS) {
-        pieces.filter((p) => p.state === 'fly').forEach((p) => fly(p, Infinity));
+        pieces.filter((p) => p.state === 'fly' || p.state === 'land').forEach((p) => { p.landAt = -Infinity; p.state = 'land'; p.el.classList.add(p.flight.slot.look); fly(p, Infinity); });
         scroller.scrollTop = atHero;
         phase = 'glitch';
         glitchAt = t;
