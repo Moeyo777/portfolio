@@ -2,13 +2,14 @@ import { useEffect, useRef } from 'react';
 import gsap from 'gsap';
 import '../tvIntro.css';
 
-// The way into About: a dark room, an old TV flickers on far away, and the view drifts slowly up to it while
-// PROGRESS and REGRESSION flash across the whole screen. Right at the glass the screen bursts, THE GAMBLER
-// cuts in over a long siren, and a hacked glitch hands over to the VIBE CODER opening underneath.
-// Built in CSS 3D (no WebGL library); the siren is synthesised, so there is no sound file to load.
-// A click or any key but Esc skips it; Esc still closes the panel.
+// The way into the site: a dark room with an old TV far away. "Press play" (a click or any key) unlocks sound,
+// opens About underneath, and the TV flickers on while the view drifts slowly up to it as PROGRESS and
+// REGRESSION flash across the whole screen. Right at the glass the screen bursts with a far-off, echoing
+// crash, THE GAMBLER cuts in, and a hacked glitch hands over to the VIBE CODER opening underneath.
+// Built in CSS 3D (no WebGL library); the crash is synthesised, so there is no sound file to load.
+// Once playing, a click or any key skips it.
 
-const START = 0.45; // after the panel has risen
+const START = 0.45; // after the About panel has risen underneath
 const PERSPECTIVE = 1200; // px, also in tvIntro.css
 const FAR_Z = -2900;
 const APPROACH_S = 3.9;
@@ -21,12 +22,12 @@ const GLITCH_TICK_S = 0.045;
 const NOISE_W = 320, NOISE_H = 240;
 const RINGS = [0.07, 0.19, 0.36, 0.62, 1.08]; // crack rings, as shares of half the screen diagonal
 const RAYS = 9;
-const SIREN_S = 3.6;
-const SIREN_WAIL_S = 1.4; // one rise and fall
-const SIREN_LOW = 520, SIREN_HIGH = 1250; // Hz
-const SIREN_GAIN = 0.16;
+const CRASH_DIST_HZ = 3800; // a far-off crash loses its top
+const CRASH_GAIN = 0.5;
+const ECHO_S = 0.32, ECHO_FEEDBACK = 0.42, ECHO_TAIL_S = 3.2;
+const ROOM_S = 2.6; // reverb length
 
-export default function TvIntro({ onDone }) {
+export default function TvIntro({ onStart, onDone }) {
   const root = useRef(null);
 
   useEffect(() => {
@@ -37,10 +38,6 @@ export default function TvIntro({ onDone }) {
     const shardBox = el.querySelector('.tv-shards');
     const [progress, regression, title] = el.querySelectorAll('.tv-word');
     const W = el.clientWidth, H = el.clientHeight;
-
-    const stopNoise = noise(canvas);
-    const audio = window.AudioContext ? new AudioContext() : null;
-    audio?.resume().catch(() => {}); // still suspended without a click on the page: then it stays silent
 
     fit(progress, W * 0.98, H * 0.96);
     fit(regression, W * 0.98, H * 0.96);
@@ -56,14 +53,15 @@ export default function TvIntro({ onDone }) {
       z: PERSPECTIVE * (1 - 1 / scale) - front,
     };
 
-    let done = false, ringUntil = 0; // the siren runs on over the opening, unless the intro was skipped
+    let done = false, playing = false, audio = null, stopNoise = () => {};
+    let ringUntil = 0; // the echo runs on over the opening, unless the intro was skipped
     const finish = () => {
       if (done) return;
       done = true;
       onDone();
     };
 
-    const tl = gsap.timeline({ delay: START, onComplete: finish });
+    const tl = gsap.timeline({ paused: true, delay: START, onComplete: finish });
     gsap.set(tv, { x: 0, y: 60, z: FAR_Z, rotationY: -28, rotationX: 7 });
 
     // power: a few dead blinks, then the picture opens out from a line
@@ -80,7 +78,7 @@ export default function TvIntro({ onDone }) {
     tl.call(() => {
       shardBox.style.setProperty('--frame', `url(${canvas.toDataURL()})`);
       stopNoise();
-      if (audio) ringUntil = siren(audio);
+      if (audio) ringUntil = crash(audio);
     }, null, at);
     tl.set(tv, { autoAlpha: 0 }, at);
     tl.set(shardBox, { autoAlpha: 1 }, at);
@@ -104,14 +102,25 @@ export default function TvIntro({ onDone }) {
       const cut = Math.random() * 80;
       tl.set(el, { opacity: Math.random() < 0.3 + (1 - calm) * 0.6 ? 0.12 * calm : 1, x: (Math.random() - 0.5) * 40 * calm }, glitchAt + k * GLITCH_TICK_S);
       tl.set(title, {
-        x: (Math.random() - 0.5) * 60 * calm, skewX: (Math.random() - 0.5) * 20 * calm,
+        x: (Math.random() - 0.5) * 60 * calm,
         clipPath: Math.random() < 0.6 ? `inset(${cut}% 0 ${Math.max(0, 70 - cut)}% 0)` : 'inset(0% 0 0% 0)',
       }, glitchAt + k * GLITCH_TICK_S);
     }
     tl.set(el, { opacity: 0 }, glitchAt + GLITCH_S);
 
+    // the press is what lets a browser make sound; it also opens About underneath
+    const play = () => {
+      playing = true;
+      el.classList.add('playing');
+      stopNoise = noise(canvas);
+      audio = window.AudioContext ? new AudioContext() : null;
+      audio?.resume().catch(() => {});
+      onStart();
+      tl.play();
+    };
     const skip = (e) => {
-      if (e.type === 'keydown' && e.key === 'Escape') return;
+      if (e.type === 'keydown' && (e.repeat || e.metaKey || e.ctrlKey || e.altKey)) return;
+      if (!playing) { play(); return; }
       tl.kill();
       ringUntil = 0;
       finish();
@@ -151,6 +160,7 @@ export default function TvIntro({ onDone }) {
       <p className="tv-word"><span>Progress</span></p>
       <p className="tv-word"><span>Regression</span></p>
       <p className="tv-word tv-title"><span>The Gambler</span></p>
+      <p className="tv-press label">Press play</p>
     </div>
   );
 }
@@ -187,9 +197,9 @@ function flicker(tl, word, screen, at) {
     [0, { autoAlpha: 1, x: -18, clipPath: 'inset(0% 0 52% 0)' }],
     [0.05, { x: 12, clipPath: 'inset(34% 0 0% 0)' }],
     [0.09, { autoAlpha: 0 }],
-    [0.13, { autoAlpha: 1, x: 0, skewX: 0, clipPath: 'inset(0% 0 0% 0)' }],
-    [0.3, { x: 8, skewX: 10 }],
-    [0.34, { autoAlpha: 0, x: 0, skewX: 0 }],
+    [0.13, { autoAlpha: 1, x: 0, clipPath: 'inset(0% 0 0% 0)' }],
+    [0.3, { x: 8, clipPath: 'inset(0% 0 18% 0)' }],
+    [0.34, { autoAlpha: 0, x: 0 }],
   ];
   steps.forEach(([t, v]) => tl.set(word, v, at + t));
   tl.fromTo(screen, { filter: 'brightness(2.2)' }, { filter: 'brightness(1)', duration: 0.4, ease: 'power2.out', immediateRender: false }, at);
@@ -221,33 +231,72 @@ function crack(box, W, H) {
   });
 }
 
-// A long police wail: two detuned tones sweeping up and down together. Returns when it ends, on the audio clock.
-function siren(ctx) {
+// Glass going in a far room: a hard noise burst and bright shards ringing off, heard through a wall of
+// distance (top cut, quieter) with a room reverb and a slapback echo trailing away. Returns when it fades.
+function crash(ctx) {
   const at = ctx.currentTime;
   const out = ctx.createGain();
-  out.gain.setValueAtTime(0, at);
-  out.gain.linearRampToValueAtTime(SIREN_GAIN, at + 0.15);
-  out.gain.setValueAtTime(SIREN_GAIN, at + SIREN_S - 0.9);
-  out.gain.linearRampToValueAtTime(0, at + SIREN_S);
-  const soft = ctx.createBiquadFilter();
-  soft.type = 'lowpass';
-  soft.frequency.value = 2600;
-  soft.connect(out);
+  out.gain.value = CRASH_GAIN;
   out.connect(ctx.destination);
-  for (const [type, detune, level] of [['sawtooth', 0, 0.6], ['square', 8, 0.22]]) {
+  const far = ctx.createBiquadFilter();
+  far.type = 'lowpass';
+  far.frequency.value = CRASH_DIST_HZ;
+  const dry = ctx.createGain();
+  dry.gain.value = 0.35; // far away: mostly the room, little of the hit itself
+  far.connect(dry).connect(out);
+
+  const room = ctx.createConvolver();
+  room.buffer = roomTail(ctx, ROOM_S);
+  const wet = ctx.createGain();
+  wet.gain.value = 0.9;
+  far.connect(room).connect(wet).connect(out);
+
+  const echo = ctx.createDelay(1);
+  echo.delayTime.value = ECHO_S;
+  const back = ctx.createGain();
+  back.gain.value = ECHO_FEEDBACK;
+  const dull = ctx.createBiquadFilter(); // each repeat a little darker
+  dull.type = 'lowpass';
+  dull.frequency.value = 2400;
+  far.connect(echo).connect(dull).connect(back).connect(echo);
+  dull.connect(out);
+
+  // the hit: white noise, high-passed, snapping shut
+  const len = Math.floor(ctx.sampleRate * 0.5);
+  const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+  const d = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3);
+  const hit = ctx.createBufferSource();
+  hit.buffer = buf;
+  const hp = ctx.createBiquadFilter();
+  hp.type = 'highpass';
+  hp.frequency.value = 1400;
+  hit.connect(hp).connect(far);
+  hit.start(at);
+
+  // the shards: short bright pings scattered over the first half second, as pieces land
+  for (let k = 0; k < 18; k++) {
+    const t = at + Math.pow(Math.random(), 1.6) * 0.6;
     const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = type;
-    osc.detune.value = detune;
-    gain.gain.value = level;
-    osc.connect(gain).connect(soft);
-    osc.frequency.setValueAtTime(SIREN_LOW, at);
-    for (let t = 0; t < SIREN_S; t += SIREN_WAIL_S) {
-      osc.frequency.linearRampToValueAtTime(SIREN_HIGH, at + t + SIREN_WAIL_S / 2);
-      osc.frequency.linearRampToValueAtTime(SIREN_LOW, at + t + SIREN_WAIL_S);
-    }
-    osc.start(at);
-    osc.stop(at + SIREN_S);
+    const g = ctx.createGain();
+    osc.frequency.value = 2500 + Math.random() * 4500;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.18 * Math.random() + 0.04, t + 0.003);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.08 + Math.random() * 0.25);
+    osc.connect(g).connect(far);
+    osc.start(t);
+    osc.stop(t + 0.4);
   }
-  return at + SIREN_S;
+  return at + ECHO_TAIL_S;
+}
+
+// A reverb tail made from decaying noise, one per channel so it spreads.
+function roomTail(ctx, seconds) {
+  const len = Math.floor(ctx.sampleRate * seconds);
+  const buf = ctx.createBuffer(2, len, ctx.sampleRate);
+  for (let c = 0; c < 2; c++) {
+    const d = buf.getChannelData(c);
+    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.5);
+  }
+  return buf;
 }

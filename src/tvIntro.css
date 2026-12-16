@@ -1,5 +1,5 @@
-/* The 3D TV opening of About (TvIntro.jsx). Black and white like the rest of the site. */
-.tv-intro { position: absolute; inset: 0; z-index: 3; overflow: hidden; cursor: pointer;
+/* The 3D TV way into the site (TvIntro.jsx). Black and white like the rest of the site. */
+.tv-intro { position: fixed; inset: 0; z-index: 8; /* over the About panel (6), under the cursor (9) */ overflow: hidden; cursor: pointer;
   background: radial-gradient(ellipse at 50% 60%, #161616 0%, #050505 55%, #000 100%); }
 .tv-stage { position: absolute; inset: 0; perspective: 1200px; /* PERSPECTIVE in TvIntro.jsx */ }
 
@@ -61,3 +61,9 @@
   font-family: var(--display); font-weight: 700; line-height: 0.74; letter-spacing: -0.085em; text-transform: uppercase; white-space: nowrap; color: var(--ink); }
 .tv-word span { display: inline-block; padding-right: 0.085em; /* gives back the last letter's negative spacing */ }
 .tv-title { letter-spacing: -0.06em; }
+
+/* waiting for the press that unlocks sound */
+.tv-press { position: absolute; left: 0; right: 0; bottom: 12vh; margin: 0; text-align: center; color: #e8e8e8; font-size: 14px;
+  animation: tv-press 1.4s steps(2, jump-none) infinite; }
+.tv-intro.playing .tv-press { display: none; }
+@keyframes tv-press { 50% { opacity: 0.25; } }

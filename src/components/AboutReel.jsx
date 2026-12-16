@@ -1,9 +1,8 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import gsap from 'gsap';
 import { ABOUT } from '../projects.js';
 import { measure, layoutPile, place } from './quotePile.js';
 import { runFall } from './towerFall.js';
-import TvIntro from './TvIntro.jsx';
 import '../about.css';
 
 const COPIES = 3; // the middle copy is the real one; the outer two let the scroll wrap without a visible seam
@@ -30,20 +29,19 @@ const quoteSize = (q, i) => (q.length > LONG_QUOTE ? Math.min(QUOTE_SIZES[i % QU
 // About, as one reel that never ends. It closes on a heap of quotes: scrolling on from My Man drops its letters
 // through the heap, and what falls stacks into the opening words of the next pass (towerFall.js).
 // Reveals replay on every pass; nothing here moves unless its own section is on screen.
-export default function AboutReel({ reduced }) {
+// held: the site intro is still playing over the reel; the scroll waits, and the first words play in once it ends.
+export default function AboutReel({ reduced, held = false }) {
   const scroller = useRef(null);
-  const [intro, setIntro] = useState(!reduced);
 
-  // The opening plays over the reel with the scroll held; then the first words play in as if just reached.
   useEffect(() => {
     const el = scroller.current;
-    el.style.overflowY = intro ? 'hidden' : '';
-    if (intro) return;
+    el.style.overflowY = held ? 'hidden' : '';
+    if (held) return;
     const reveals = [...el.querySelectorAll('.reel-hero')[1].querySelectorAll('[data-reveal]')];
     reveals.forEach((n) => n.classList.remove('in'));
     void el.offsetWidth;
     reveals.forEach((n) => n.classList.add('in'));
-  }, [intro]);
+  }, [held]);
 
   useEffect(() => {
     const el = scroller.current;
@@ -184,14 +182,11 @@ export default function AboutReel({ reduced }) {
   }, [reduced]);
 
   return (
-    <>
-      <div className="reel-scroll" ref={scroller}>
-        {Array.from({ length: COPIES }, (_, i) => (
-          <Copy key={i} real={i === 1} />
-        ))}
-      </div>
-      {intro && <TvIntro onDone={() => setIntro(false)} />}
-    </>
+    <div className="reel-scroll" ref={scroller}>
+      {Array.from({ length: COPIES }, (_, i) => (
+        <Copy key={i} real={i === 1} />
+      ))}
+    </div>
   );
 }
 
