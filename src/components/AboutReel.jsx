@@ -169,9 +169,6 @@ function Copy({ real }) {
           <span className="man-name">{myMan.login}</span>
           <span className="label man-go">GitHub ↗</span>
         </a>
-        <div className="man-lines">
-          {myMan.lines.map((l) => <p key={l}>{l}</p>)}
-        </div>
       </section>
 
       <section className="reel-end">
