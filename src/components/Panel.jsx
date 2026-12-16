@@ -14,8 +14,8 @@ export default function Panel({ title, font, className, onClosed, reduced, child
 
   useGSAP(() => {
     if (reduced) { gsap.from(ref.current, { opacity: 0, duration: 0.2 }); return; }
-    gsap.from(ref.current, { yPercent: 100, duration: OPEN_S, ease: 'expo.out' });
-    gsap.from('.panel-body > *', { yPercent: 40, opacity: 0, duration: OPEN_S, ease: 'expo.out', stagger: 0.05, delay: 0.1 });
+    gsap.from(ref.current, { yPercent: 100, duration: OPEN_S, ease: 'expo.out', clearProps: 'transform' }); // no resting transform: text inside stays crisp
+    gsap.from('.panel-body > *', { yPercent: 40, opacity: 0, duration: OPEN_S, ease: 'expo.out', stagger: 0.05, delay: 0.1, clearProps: 'transform,opacity' });
   }, { scope: ref });
 
   // Bound once on open; it only reads refs and the props of this opening.

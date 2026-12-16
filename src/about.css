@@ -72,9 +72,23 @@
 }
 @keyframes reel-spin { to { transform: rotate(360deg); } }
 
-/* end: the cue that the reel goes round again */
-.reel-end { display: grid; justify-items: center; gap: 28px; padding-bottom: clamp(120px, 20vh, 220px) !important; }
-.reel-again { font-size: clamp(56px, 10vw, 180px); font-weight: 600; letter-spacing: -0.05em; text-transform: uppercase; color: #3a3a3a; }
+/* heap: quotes laid by physics (quotePile.js); hidden until they have been placed */
+.reel-pile { position: relative; height: 100vh; padding: 0 !important; }
+.pile-layer { position: absolute; inset: 0; opacity: 0; transition: opacity 0.4s ease-out; }
+.reel-pile.ready .pile-layer { opacity: 1; }
+.reel-pile.ready .pile-layer.fading { opacity: 0; transition: opacity 0.7s ease-out; }
+.quote { position: absolute; left: 0; top: 0; width: max-content; max-width: 12em; /* size from its own text, never the screen, so it scales cleanly */ padding: 0.42em 0.62em 0.48em; border-radius: 0.22em;
+  font-size: calc(var(--fs) * var(--k, 1) * 1px); font-weight: 600; line-height: 1.02; letter-spacing: -0.025em; text-wrap: balance;
+  transform-origin: center; }
+.q-solid { background: var(--ink); color: var(--bg); }
+.q-dark { background: var(--surface); color: var(--ink); }
+.q-line { box-shadow: inset 0 0 0 0.09em var(--ink); color: var(--ink); }
+.q-ghost { box-shadow: inset 0 0 0 0.06em #3a3a3a; color: #a8a8a8; }
+.piece { position: absolute; left: 0; top: 0; margin: 0; transform-origin: center; }
+
+/* back at the opening after the fall */
+.reel-hero.arrive { animation: reel-arrive 0.6s var(--ease-out); }
+@keyframes reel-arrive { from { opacity: 0; } }
 
 @media (max-width: 760px) {
   .reel-loop li { grid-template-columns: 1fr; gap: 8px; }

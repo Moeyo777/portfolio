@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import gsap from 'gsap';
 import { ABOUT } from '../projects.js';
+import { measure, layoutPile, place, collapse } from './quotePile.js';
 import '../about.css';
 
 const COPIES = 3; // the middle copy is the real one; the outer two let the scroll wrap without a visible seam
@@ -8,8 +9,16 @@ const DRIFT_VW = 18; // how far the hero words slide apart across their section
 const SKEW_MAX = 8; // degrees the marquee leans at full scroll speed
 const COUNT_S = 1.4;
 const SHOW_AT = 0.25; // share of a block on screen before it plays
+const LAYOUT_DELAY_MS = 600; // after the panel has risen, so the physics never stalls the opening
+const RESIZE_MS = 250;
+const QUOTE_SIZES = [54, 15, 22, 13, 34, 17, 12, 26, 14, 40, 16, 12, 20, 13, 30, 18, 12, 24, 15, 46]; // px at scale 1
+const LONG_QUOTE = 36; // characters; longer ones stay small
+const QUOTE_LOOKS = ['solid', 'dark', 'line', 'dark', 'ghost'];
 
-// About, as one reel that never ends: scroll past the last section and the first one is there again.
+const quoteSize = (q, i) => (q.length > LONG_QUOTE ? Math.min(QUOTE_SIZES[i % QUOTE_SIZES.length], 20) : QUOTE_SIZES[i % QUOTE_SIZES.length]);
+
+// About, as one reel that never ends. It closes on a heap of quotes: scrolling into it drops the My Man
+// pieces onto the heap, it collapses and fades, and the reel lands back on the opening words.
 // Reveals replay on every pass; nothing here moves unless its own section is on screen.
 export default function AboutReel({ reduced }) {
   const scroller = useRef(null);
@@ -32,6 +41,66 @@ export default function AboutReel({ reduced }) {
       const delta = el.scrollTop - lastTop;
       if (Math.abs(delta) < height * 0.5) velocity = delta; // ignore the wrap jump itself
       lastTop = el.scrollTop;
+      if (!reduced && !stop && items && velocity > 0) {
+        const pile = piles.find((p) => { const r = p.getBoundingClientRect(); return r.top <= 1 && r.bottom > el.clientHeight * 0.5; }); // 1px: rects can sit a fraction below 0
+        if (pile) fall(pile);
+      }
+    };
+
+    // The heap: measured and settled once per screen size, then the same layout is placed in every copy.
+    const piles = [...el.querySelectorAll('.reel-pile')];
+    const quotesOf = (pile) => [...pile.querySelectorAll('.quote')];
+    let items = null;
+    let stop = null;
+    let alive = true;
+    const lay = () => {
+      if (!alive || stop) return;
+      const pile = piles[1];
+      items = layoutPile(measure(quotesOf(pile)), pile.clientWidth, pile.clientHeight);
+      piles.forEach((p) => { place(quotesOf(p), items); p.classList.add('ready'); });
+    };
+    const layTimer = setTimeout(() => document.fonts.ready.then(lay), LAYOUT_DELAY_MS);
+    let resizeTimer = 0;
+    const onResize = () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(lay, RESIZE_MS); };
+    addEventListener('resize', onResize);
+
+    // The fall: hold the scroll, drop copies of the My Man pieces from where they sit (just above), then land on the next opening.
+    const fall = (pile) => {
+      el.scrollTop += pile.getBoundingClientRect().top;
+      el.style.overflowY = 'hidden';
+      const copy = pile.closest('.reel-copy');
+      const layer = pile.querySelector('.pile-layer');
+      const origin = pile.getBoundingClientRect();
+      const sources = ['.reel-kicker', '.man-ring', '.man-name', '.man-go'].map((s) => copy.querySelector(`.reel-man ${s}`));
+      const pieces = sources.map((src) => {
+        const r = src.getBoundingClientRect();
+        const piece = src.cloneNode(true);
+        piece.classList.add('piece');
+        piece.style.width = `${r.width}px`;
+        piece.style.height = `${r.height}px`;
+        layer.append(piece);
+        src.style.visibility = 'hidden';
+        return { el: piece, src, x: r.left - origin.left + r.width / 2, y: r.top - origin.top + r.height / 2, w: r.width, h: r.height, round: src.classList.contains('man-ring') };
+      });
+      stop = collapse({
+        layer, quoteEls: quotesOf(pile), items, pieces, W: pile.clientWidth, H: pile.clientHeight,
+        onDone: () => {
+          const next = copy.nextElementSibling;
+          el.scrollTop = next.offsetTop;
+          const hero = next.querySelector('.reel-hero');
+          hero.classList.remove('arrive');
+          void hero.offsetWidth; // restart the arrival
+          hero.classList.add('arrive');
+          pieces.forEach((p) => { p.el.remove(); p.src.style.visibility = ''; });
+          layer.classList.remove('fading');
+          place(quotesOf(pile), items);
+          stop();
+          stop = null;
+          el.style.overflowY = '';
+          lastTop = el.scrollTop;
+          velocity = 0;
+        },
+      });
     };
     el.addEventListener('scroll', onScroll, { passive: true });
 
@@ -47,9 +116,17 @@ export default function AboutReel({ reduced }) {
     }, { root: el, threshold: [0, SHOW_AT] });
     el.querySelectorAll('[data-reveal]').forEach((n) => io.observe(n));
 
-    if (reduced) {
-      return () => { el.removeEventListener('scroll', onScroll); io.disconnect(); ro.disconnect(); };
-    }
+    const teardown = () => {
+      alive = false;
+      clearTimeout(layTimer);
+      clearTimeout(resizeTimer);
+      removeEventListener('resize', onResize);
+      stop?.();
+      el.removeEventListener('scroll', onScroll);
+      io.disconnect();
+      ro.disconnect();
+    };
+    if (reduced) return teardown;
 
     // Scroll-linked motion, written straight to each element's transform.
     const drifts = [...el.querySelectorAll('[data-drift]')];
@@ -71,12 +148,7 @@ export default function AboutReel({ reduced }) {
     };
     raf = requestAnimationFrame(tick);
 
-    return () => {
-      cancelAnimationFrame(raf);
-      el.removeEventListener('scroll', onScroll);
-      io.disconnect();
-      ro.disconnect();
-    };
+    return () => { cancelAnimationFrame(raf); teardown(); };
   }, [reduced]);
 
   return (
@@ -118,7 +190,7 @@ function countUp(node, reduced) {
 function Copy({ real }) {
   const hidden = real ? {} : { 'aria-hidden': true };
   const tab = real ? undefined : -1;
-  const { lead, marquee, loop, stats, principles, myMan, links } = ABOUT;
+  const { lead, marquee, loop, stats, principles, myMan, quotes } = ABOUT;
   return (
     <div className="reel-copy" {...hidden}>
       <section className="reel-hero">
@@ -189,13 +261,12 @@ function Copy({ real }) {
         </a>
       </section>
 
-      <section className="reel-end">
-        <p className="reel-again" data-reveal>Again <span aria-hidden="true">↓</span></p>
-        <p className="panel-links">
-          {links.map(([label, href]) => (
-            <a key={href} className="label" tabIndex={tab} href={href} target="_blank" rel="noreferrer">{label} ↗</a>
+      <section className="reel-pile" aria-label="Quotes I keep around">
+        <div className="pile-layer">
+          {quotes.map((q, i) => (
+            <p key={q} className={`quote q-${QUOTE_LOOKS[i % QUOTE_LOOKS.length]}`} style={{ '--fs': quoteSize(q, i) }}>{q}</p>
           ))}
-        </p>
+        </div>
       </section>
     </div>
   );

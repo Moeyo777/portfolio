@@ -52,7 +52,7 @@ export default function ListView({ projects, current, onOpen, reduced }) {
   useGSAP(() => {
     if (reduced) return;
     // the buttons, not the li: the li carries the curve transform in CSS
-    gsap.from('.ring button', { opacity: 0, yPercent: 12, duration: 0.6, ease: 'expo.out', stagger: 0.06 });
+    gsap.from('.ring button', { opacity: 0, yPercent: 12, duration: 0.6, ease: 'expo.out', stagger: 0.06, clearProps: 'transform,opacity' });
   }, { scope });
 
   return (

@@ -23,7 +23,7 @@ export default function Stage({ project, projects, ready, reduced, onCase }) {
     const parts = gsap.utils.toArray('.ch');
     if (!ready) { gsap.set(parts, { yPercent: HIDDEN }); return; }
     if (reduced) { gsap.fromTo(parts, { yPercent: 0, opacity: 0 }, { opacity: 1, duration: 0.3, ease: 'power1.out' }); return; }
-    gsap.fromTo(parts, { yPercent: HIDDEN, opacity: 1 }, { yPercent: 0, ...ENTER });
+    gsap.fromTo(parts, { yPercent: HIDDEN, opacity: 1 }, { yPercent: 0, ...ENTER, clearProps: 'transform' }); // a resting transform keeps the letters on a layer with softer text
   }, { scope, dependencies: [shown, ready, reduced] });
 
   useGSAP(() => {

@@ -13,7 +13,7 @@
 }
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html, body, #root { height: 100%; }
-body { background: var(--bg); color: var(--ink); font-family: var(--display); overflow: hidden; -webkit-font-smoothing: antialiased; }
+body { background: var(--bg); color: var(--ink); font-family: var(--display); overflow: hidden; -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; font-synthesis: none; }
 /* no text selection or image dragging: a click-and-drag on the slider should never grab letters or screenshots */
 body { -webkit-user-select: none; user-select: none; }
 img { -webkit-user-drag: none; }
@@ -67,7 +67,7 @@ button { font: inherit; letter-spacing: inherit; text-transform: inherit; color:
 .title .mask { padding: 0.3em 0.3em; margin: -0.22em -0.24em -0.18em; }
 /* a tight dark edge, then a soft drop: keeps the title legible over any screenshot */
 .title h1 { text-shadow: 0 0 0.025em rgba(0, 0, 0, 0.95), 0 0.03em 0.1em rgba(0, 0, 0, 0.85), 0 0.06em 0.35em rgba(0, 0, 0, 0.6); }
-.ch { display: inline-block; will-change: transform; }
+.ch { display: inline-block; }
 .case-link { text-decoration: underline; text-underline-offset: 3px; min-height: 44px; }
 .meta { position: fixed; left: 0; right: 0; padding: 0 var(--pad); top: calc(50% + min(20vw, 312px) + 24px); z-index: 2; text-align: center; }
 
