@@ -1,0 +1,63 @@
+/* The 3D TV opening of About (TvIntro.jsx). Black and white like the rest of the site. */
+.tv-intro { position: absolute; inset: 0; z-index: 3; overflow: hidden; cursor: pointer;
+  background: radial-gradient(ellipse at 50% 60%, #161616 0%, #050505 55%, #000 100%); }
+.tv-stage { position: absolute; inset: 0; perspective: 1200px; /* PERSPECTIVE in TvIntro.jsx */ }
+
+.tv { --w: 620px; --h: 460px; --d: 400px; --pad: 34px;
+  position: absolute; left: 50%; top: 50%; width: var(--w); height: var(--h); margin: calc(var(--h) / -2) 0 0 calc(var(--w) / -2);
+  transform-style: preserve-3d; }
+.tv-face { position: absolute; display: block; }
+.tv-front { inset: 0; transform: translateZ(calc(var(--d) / 2)); border-radius: 26px;
+  background: linear-gradient(165deg, #2a2a2a 0%, #171717 45%, #0e0e0e 100%);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.07), inset 0 -14px 30px rgba(0, 0, 0, 0.6); }
+.tv-back { inset: 0; transform: rotateY(180deg) translateZ(calc(var(--d) / 2)); background: #070707; border-radius: 26px; }
+.tv-left, .tv-right { top: 14px; bottom: 14px; left: calc((var(--w) - var(--d)) / 2); width: var(--d);
+  background: linear-gradient(90deg, #0b0b0b, #1a1a1a); }
+.tv-left { transform: rotateY(-90deg) translateZ(calc(var(--w) / 2)); }
+.tv-right { transform: rotateY(90deg) translateZ(calc(var(--w) / 2)); background: linear-gradient(90deg, #1a1a1a, #0b0b0b); }
+.tv-top, .tv-bottom { left: 14px; right: 14px; top: calc((var(--h) - var(--d)) / 2); height: var(--d); }
+.tv-top { transform: rotateX(90deg) translateZ(calc(var(--h) / 2)); background: linear-gradient(#111, #222); }
+.tv-bottom { transform: rotateX(-90deg) translateZ(calc(var(--h) / 2)); background: #050505; }
+
+/* rabbit ears */
+.tv-ear { position: absolute; left: 50%; bottom: calc(var(--h) - 4px); width: 3px; height: 230px; display: block;
+  background: linear-gradient(#bdbdbd, #4a4a4a); border-radius: 2px; transform-origin: 50% 100%; }
+.tv-ear:nth-of-type(6) { transform: rotate(-28deg); }
+.tv-ear:nth-of-type(7) { transform: rotate(22deg); }
+.tv-ear::before { content: ""; position: absolute; top: -5px; left: -3px; width: 9px; height: 9px; border-radius: 50%; background: #bdbdbd; }
+
+.tv-screen { position: absolute; left: var(--pad); top: var(--pad); width: 440px; height: 352px; overflow: hidden;
+  border-radius: 48px / 40px; background: #000;
+  box-shadow: 0 0 0 10px #090909, 0 0 0 12px rgba(255, 255, 255, 0.06), inset 0 0 70px rgba(0, 0, 0, 0.95); }
+.tv-picture { position: absolute; inset: 0; opacity: 0; }
+.tv-picture canvas { width: 100%; height: 100%; display: block; }
+/* scanlines, the curve of the glass and its shine */
+.tv-picture::after { content: ""; position: absolute; inset: 0;
+  background:
+    radial-gradient(ellipse at 30% 22%, rgba(255, 255, 255, 0.16), transparent 42%),
+    radial-gradient(ellipse at 50% 50%, transparent 55%, rgba(0, 0, 0, 0.75) 100%),
+    repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.35) 0 2px, transparent 2px 4px); }
+.tv-glow { position: absolute; left: var(--pad); top: var(--pad); width: 440px; height: 352px; border-radius: 48px / 40px; opacity: 0;
+  box-shadow: 0 0 90px 24px rgba(255, 255, 255, 0.16); }
+
+.tv-controls { position: absolute; right: var(--pad); top: var(--pad); bottom: var(--pad); width: 82px;
+  display: flex; flex-direction: column; align-items: center; gap: 22px; }
+.tv-knob { display: block; width: 54px; height: 54px; border-radius: 50%; position: relative;
+  background: radial-gradient(circle at 35% 30%, #5a5a5a, #1b1b1b 70%); box-shadow: 0 3px 6px rgba(0, 0, 0, 0.7); }
+.tv-knob::after { content: ""; position: absolute; left: 50%; top: 6px; width: 3px; height: 16px; margin-left: -1.5px; background: #9a9a9a; border-radius: 2px; }
+.tv-knob + .tv-knob::after { transform: rotate(40deg); transform-origin: 50% 21px; }
+.tv-grille { display: block; flex: 1; width: 100%; border-radius: 6px;
+  background: repeating-linear-gradient(0deg, #060606 0 3px, #222 3px 6px); }
+
+/* the break */
+.tv-shards { position: absolute; inset: 0; perspective: 900px; visibility: hidden; opacity: 0; }
+.tv-shards > i { position: absolute; inset: 0; display: block;
+  background: repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.35) 0 2px, transparent 2px 4px), var(--frame) center / cover;
+  filter: drop-shadow(0 0 1px rgba(255, 255, 255, 0.8)); }
+.tv-flash { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; }
+
+/* words over everything, packed tight */
+.tv-word { position: absolute; inset: 0; margin: 0; display: grid; place-items: center; visibility: hidden; opacity: 0; pointer-events: none;
+  font-family: var(--display); font-weight: 700; line-height: 0.74; letter-spacing: -0.085em; text-transform: uppercase; white-space: nowrap; color: var(--ink); }
+.tv-word span { display: inline-block; padding-right: 0.085em; /* gives back the last letter's negative spacing */ }
+.tv-title { letter-spacing: -0.06em; }

@@ -1,8 +1,9 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { ABOUT } from '../projects.js';
 import { measure, layoutPile, place } from './quotePile.js';
 import { runFall } from './towerFall.js';
+import TvIntro from './TvIntro.jsx';
 import '../about.css';
 
 const COPIES = 3; // the middle copy is the real one; the outer two let the scroll wrap without a visible seam
@@ -13,6 +14,8 @@ const SHOW_AT = 0.25; // share of a block on screen before it plays
 const LAYOUT_DELAY_MS = 600; // after the panel has risen, so the physics never stalls the opening
 const RESIZE_MS = 250;
 const TRIGGER_AT = 0.5; // the heap's section halfway up the screen: My Man is still in view as its letters start to drop
+const GLIDE_ZONE = 1; // screens before the stop where the wheel is taken over, so the scroll can never run past it
+const GLIDE = 0.2; // share of the way left covered each frame
 const QUOTE_SIZES = [54, 15, 22, 13, 34, 17, 12, 26, 14, 40, 16, 12, 20, 13, 30, 18, 12, 24, 15, 46]; // px at scale 1
 const LONG_QUOTE = 36; // characters; longer ones stay small
 const QUOTE_LOOKS = ['solid', 'dark', 'line', 'dark', 'ghost'];
@@ -29,6 +32,18 @@ const quoteSize = (q, i) => (q.length > LONG_QUOTE ? Math.min(QUOTE_SIZES[i % QU
 // Reveals replay on every pass; nothing here moves unless its own section is on screen.
 export default function AboutReel({ reduced }) {
   const scroller = useRef(null);
+  const [intro, setIntro] = useState(!reduced);
+
+  // The opening plays over the reel with the scroll held; then the first words play in as if just reached.
+  useEffect(() => {
+    const el = scroller.current;
+    el.style.overflowY = intro ? 'hidden' : '';
+    if (intro) return;
+    const reveals = [...el.querySelectorAll('.reel-hero')[1].querySelectorAll('[data-reveal]')];
+    reveals.forEach((n) => n.classList.remove('in'));
+    void el.offsetWidth;
+    reveals.forEach((n) => n.classList.add('in'));
+  }, [intro]);
 
   useEffect(() => {
     const el = scroller.current;
@@ -43,18 +58,26 @@ export default function AboutReel({ reduced }) {
     let lastTop = el.scrollTop;
     let velocity = 0;
     const onScroll = () => {
-      if (el.scrollTop < height * 0.5) { el.scrollTop += height; carry(el, 0, 1); } // first half of copy 0 becomes copy 1
-      else if (el.scrollTop > height * 1.5) { el.scrollTop -= height; carry(el, 1, 0); } // second half of copy 1 becomes copy 0
+      const wrap = el.scrollTop < height * 0.5 ? height : el.scrollTop > height * 1.5 ? -height : 0;
+      if (wrap) {
+        el.scrollTop += wrap;
+        if (glide !== null) glide += wrap; // an ease into the stop carries over to the same place in the other copy
+        carry(el, wrap > 0 ? 0 : 1, wrap > 0 ? 1 : 0); // half of one copy becomes the same half of the other
+      }
       const delta = el.scrollTop - lastTop;
       if (Math.abs(delta) < height * 0.5) velocity = delta; // ignore the wrap jump itself
       lastTop = el.scrollTop;
       if (!reduced && !running && items && velocity > 0) {
         const view = el.getBoundingClientRect().top;
+        const stopAt = el.clientHeight * TRIGGER_AT;
         const pile = piles.find((p) => {
           const top = p.getBoundingClientRect().top - view;
-          return top <= el.clientHeight * TRIGGER_AT && top > -el.clientHeight * 0.5 && p.closest('.reel-copy').nextElementSibling;
+          return top <= stopAt + 1 && top > -el.clientHeight * 0.5 && p.closest('.reel-copy').nextElementSibling;
         });
-        if (pile) fall(pile);
+        if (pile) {
+          el.scrollTop += pile.getBoundingClientRect().top - view - stopAt; // a touch or key scroll that ran past comes back to the stop
+          fall(pile);
+        }
       }
     };
 
@@ -77,6 +100,7 @@ export default function AboutReel({ reduced }) {
 
     // The fall: the scroll is held while it plays, and always handed back when it ends.
     const fall = (pile) => {
+      glide = null;
       el.style.overflowY = 'hidden';
       running = runFall({
         scroller: el, pile, quoteEls: quotesOf(pile), items, driftPx,
@@ -84,6 +108,28 @@ export default function AboutReel({ reduced }) {
       });
     };
     el.addEventListener('scroll', onScroll, { passive: true });
+
+    // Near the stop the wheel is ours: the scroll eases down to exactly where the letters start to fall, and no further.
+    let glide = null; // the scrollTop being eased to
+    const nextStop = () => {
+      const view = el.getBoundingClientRect().top;
+      const stops = piles.filter((p) => p.closest('.reel-copy').nextElementSibling)
+        .map((p) => el.scrollTop + p.getBoundingClientRect().top - view - el.clientHeight * TRIGGER_AT)
+        .filter((s) => s >= el.scrollTop - 1);
+      return stops.length ? Math.min(...stops) : null;
+    };
+    const onWheel = (e) => {
+      if (reduced || running || !items || el.style.overflowY === 'hidden') return;
+      if (e.deltaY <= 0) { glide = null; return; }
+      const stop = nextStop();
+      if (stop === null) return;
+      const px = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? el.clientHeight : 1);
+      const target = Math.min(stop, (glide ?? el.scrollTop) + px);
+      if (target < stop - el.clientHeight * GLIDE_ZONE) { glide = null; return; } // still far off: the browser scrolls as usual
+      e.preventDefault();
+      glide = target;
+    };
+    el.addEventListener('wheel', onWheel, { passive: false });
 
     // Reveals: play once as a block comes into view; reset only when it is fully off screen, so the next pass plays it again.
     const io = new IntersectionObserver((entries) => {
@@ -104,6 +150,7 @@ export default function AboutReel({ reduced }) {
       removeEventListener('resize', onResize);
       running?.();
       el.removeEventListener('scroll', onScroll);
+      el.removeEventListener('wheel', onWheel);
       io.disconnect();
       ro.disconnect();
     };
@@ -116,6 +163,11 @@ export default function AboutReel({ reduced }) {
     let skew = 0;
     const tick = () => {
       const vh = el.clientHeight;
+      if (glide !== null) {
+        const left = glide - el.scrollTop;
+        if (running || Math.abs(left) < 1) { if (!running) el.scrollTop = glide; glide = null; }
+        else el.scrollTop += Math.sign(left) * Math.max(1, Math.abs(left) * GLIDE);
+      }
       for (const d of drifts) {
         const r = d.parentElement.getBoundingClientRect();
         const x = driftPx(d, r.top, r.height, vh);
@@ -132,11 +184,14 @@ export default function AboutReel({ reduced }) {
   }, [reduced]);
 
   return (
-    <div className="reel-scroll" ref={scroller}>
-      {Array.from({ length: COPIES }, (_, i) => (
-        <Copy key={i} real={i === 1} />
-      ))}
-    </div>
+    <>
+      <div className="reel-scroll" ref={scroller}>
+        {Array.from({ length: COPIES }, (_, i) => (
+          <Copy key={i} real={i === 1} />
+        ))}
+      </div>
+      {intro && <TvIntro onDone={() => setIntro(false)} />}
+    </>
   );
 }
 
