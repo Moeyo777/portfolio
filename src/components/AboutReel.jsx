@@ -1,7 +1,8 @@
 import { useEffect, useRef } from 'react';
 import gsap from 'gsap';
 import { ABOUT } from '../projects.js';
-import { measure, layoutPile, place, collapse } from './quotePile.js';
+import { measure, layoutPile, place } from './quotePile.js';
+import { runFall } from './towerFall.js';
 import '../about.css';
 
 const COPIES = 3; // the middle copy is the real one; the outer two let the scroll wrap without a visible seam
@@ -11,14 +12,20 @@ const COUNT_S = 1.4;
 const SHOW_AT = 0.25; // share of a block on screen before it plays
 const LAYOUT_DELAY_MS = 600; // after the panel has risen, so the physics never stalls the opening
 const RESIZE_MS = 250;
+const TRIGGER_AT = 0.5; // the heap's section halfway up the screen: My Man is still in view as its letters start to drop
 const QUOTE_SIZES = [54, 15, 22, 13, 34, 17, 12, 26, 14, 40, 16, 12, 20, 13, 30, 18, 12, 24, 15, 46]; // px at scale 1
 const LONG_QUOTE = 36; // characters; longer ones stay small
 const QUOTE_LOOKS = ['solid', 'dark', 'line', 'dark', 'ghost'];
 
+// How far a hero word slides, from where its line sits on screen (top in client px): whole pixels keep the big words sharp.
+const driftPx = (d, top, height, vh) => {
+  const progress = (vh - top) / (vh + height); // 0 entering at the bottom, 1 leaving at the top
+  return progress < 0 || progress > 1 ? null : Math.round(((progress - 0.5) * DRIFT_VW * Number(d.dataset.drift) * innerWidth) / 100);
+};
 const quoteSize = (q, i) => (q.length > LONG_QUOTE ? Math.min(QUOTE_SIZES[i % QUOTE_SIZES.length], 20) : QUOTE_SIZES[i % QUOTE_SIZES.length]);
 
-// About, as one reel that never ends. It closes on a heap of quotes: scrolling into it drops the My Man
-// pieces onto the heap, it collapses and fades, and the reel lands back on the opening words.
+// About, as one reel that never ends. It closes on a heap of quotes: scrolling on from My Man drops its letters
+// through the heap, and what falls stacks into the opening words of the next pass (towerFall.js).
 // Reveals replay on every pass; nothing here moves unless its own section is on screen.
 export default function AboutReel({ reduced }) {
   const scroller = useRef(null);
@@ -41,8 +48,12 @@ export default function AboutReel({ reduced }) {
       const delta = el.scrollTop - lastTop;
       if (Math.abs(delta) < height * 0.5) velocity = delta; // ignore the wrap jump itself
       lastTop = el.scrollTop;
-      if (!reduced && !stop && items && velocity > 0) {
-        const pile = piles.find((p) => { const r = p.getBoundingClientRect(); return r.top <= 1 && r.bottom > el.clientHeight * 0.5; }); // 1px: rects can sit a fraction below 0
+      if (!reduced && !running && items && velocity > 0) {
+        const view = el.getBoundingClientRect().top;
+        const pile = piles.find((p) => {
+          const top = p.getBoundingClientRect().top - view;
+          return top <= el.clientHeight * TRIGGER_AT && top > -el.clientHeight * 0.5 && p.closest('.reel-copy').nextElementSibling;
+        });
         if (pile) fall(pile);
       }
     };
@@ -51,10 +62,10 @@ export default function AboutReel({ reduced }) {
     const piles = [...el.querySelectorAll('.reel-pile')];
     const quotesOf = (pile) => [...pile.querySelectorAll('.quote')];
     let items = null;
-    let stop = null;
+    let running = null; // ends the fall early, while it plays
     let alive = true;
     const lay = () => {
-      if (!alive || stop) return;
+      if (!alive || running) return;
       const pile = piles[1];
       items = layoutPile(measure(quotesOf(pile)), pile.clientWidth, pile.clientHeight);
       piles.forEach((p) => { place(quotesOf(p), items); p.classList.add('ready'); });
@@ -64,42 +75,12 @@ export default function AboutReel({ reduced }) {
     const onResize = () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(lay, RESIZE_MS); };
     addEventListener('resize', onResize);
 
-    // The fall: hold the scroll, drop copies of the My Man pieces from where they sit (just above), then land on the next opening.
+    // The fall: the scroll is held while it plays, and always handed back when it ends.
     const fall = (pile) => {
-      el.scrollTop += pile.getBoundingClientRect().top;
       el.style.overflowY = 'hidden';
-      const copy = pile.closest('.reel-copy');
-      const layer = pile.querySelector('.pile-layer');
-      const origin = pile.getBoundingClientRect();
-      const sources = ['.reel-kicker', '.man-ring', '.man-name', '.man-go'].map((s) => copy.querySelector(`.reel-man ${s}`));
-      const pieces = sources.map((src) => {
-        const r = src.getBoundingClientRect();
-        const piece = src.cloneNode(true);
-        piece.classList.add('piece');
-        piece.style.width = `${r.width}px`;
-        piece.style.height = `${r.height}px`;
-        layer.append(piece);
-        src.style.visibility = 'hidden';
-        return { el: piece, src, x: r.left - origin.left + r.width / 2, y: r.top - origin.top + r.height / 2, w: r.width, h: r.height, round: src.classList.contains('man-ring') };
-      });
-      stop = collapse({
-        layer, quoteEls: quotesOf(pile), items, pieces, W: pile.clientWidth, H: pile.clientHeight,
-        onDone: () => {
-          const next = copy.nextElementSibling;
-          el.scrollTop = next.offsetTop;
-          const hero = next.querySelector('.reel-hero');
-          hero.classList.remove('arrive');
-          void hero.offsetWidth; // restart the arrival
-          hero.classList.add('arrive');
-          pieces.forEach((p) => { p.el.remove(); p.src.style.visibility = ''; });
-          layer.classList.remove('fading');
-          place(quotesOf(pile), items);
-          stop();
-          stop = null;
-          el.style.overflowY = '';
-          lastTop = el.scrollTop;
-          velocity = 0;
-        },
+      running = runFall({
+        scroller: el, pile, quoteEls: quotesOf(pile), items, driftPx,
+        onDone: () => { running = null; el.style.overflowY = ''; lastTop = el.scrollTop; velocity = 0; },
       });
     };
     el.addEventListener('scroll', onScroll, { passive: true });
@@ -121,7 +102,7 @@ export default function AboutReel({ reduced }) {
       clearTimeout(layTimer);
       clearTimeout(resizeTimer);
       removeEventListener('resize', onResize);
-      stop?.();
+      running?.();
       el.removeEventListener('scroll', onScroll);
       io.disconnect();
       ro.disconnect();
@@ -137,9 +118,8 @@ export default function AboutReel({ reduced }) {
       const vh = el.clientHeight;
       for (const d of drifts) {
         const r = d.parentElement.getBoundingClientRect();
-        const progress = (vh - r.top) / (vh + r.height); // 0 entering at the bottom, 1 leaving at the top
-        if (progress < 0 || progress > 1) continue;
-        d.style.transform = `translateX(${(progress - 0.5) * DRIFT_VW * Number(d.dataset.drift)}vw)`;
+        const x = driftPx(d, r.top, r.height, vh);
+        if (x !== null) d.style.transform = `translateX(${x}px)`;
       }
       skew += (gsap.utils.clamp(-SKEW_MAX, SKEW_MAX, velocity * 0.25) - skew) * 0.12;
       velocity *= 0.85;

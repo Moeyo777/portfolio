@@ -1,31 +1,22 @@
 import Matter from 'matter-js';
 
-// The heap of quotes at the end of the About reel, and the fall that knocks it down.
-// Both are real 2D physics (matter-js): the heap is dropped and left to settle once per screen size,
-// so no two quotes overlap; on cue, the My Man pieces fall into it, the floor gives way and it all tumbles out.
-const { Engine, Bodies, Body, Composite, Events } = Matter;
+// The heap of quotes at the end of the About reel.
+// Real 2D physics (matter-js): the heap is dropped and left to settle once per screen size, so no two quotes overlap.
+// What knocks it down is towerFall.js.
+const { Engine, Bodies, Composite } = Matter;
 
 const STEP = 1000 / 60;
 const SETTLE_STEPS = 420;
 const FILL = { wide: 0.5, narrow: 0.6 }; // share of the screen the heap covers; phones fill more to keep text legible
 const GAP = 14; // px between quotes as they are first laid in rows
 const TILT = 0.32; // radians either way a quote may start at
-const MARGIN = 5; // px of invisible padding round each quote body, so resting quotes never touch or sink into each other
+export const MARGIN = 5; // px of invisible padding round each quote body, so resting quotes never touch or sink into each other
 const FIT_TRIES = 5;
 const SHRINK = 0.9;
-const DROP_SPEED = 30; // px per step the falling pieces bring in
-const PIECE_DENSITY = 0.03; // heavy, so they scatter the light quotes
-const QUOTE_DENSITY = 0.0012;
-const RIPPLE = 3.4; // px per ms the break-up spreads from the point of impact
-const KICK = 6; // px per step a quote is flung as it breaks loose
-const SPIN = 0.16;
-const FALL_GRAVITY = 0.003; // matter-js default is 0.001; three times that reads as a hard fall at screen scale
-const FADE_AT_MS = 650;
-const DONE_MS = 1450;
-const NO_HIT_MS = 1400; // if nothing lands by then, collapse anyway
+export const QUOTE_DENSITY = 0.0012;
 
 // Small seeded random, so the heap looks the same on every visit.
-function random(seed) {
+export function random(seed) {
   let s = seed;
   return () => {
     s = (s + 0x6d2b79f5) | 0;
@@ -94,68 +85,4 @@ export function place(quoteEls, items) {
     q.style.setProperty('--k', items[i].k);
     put(q, items[i]);
   });
-}
-
-// pieces: [{ el, x, y, w, h, round }] in the heap's coordinates (they start above it, off screen).
-// The heap is held in place until something lands; from the point of impact outwards each quote breaks loose
-// with a small kick, so it crumbles one by one instead of dropping as a block. Returns a stop function.
-export function collapse({ layer, quoteEls, items, pieces, W, H, onDone }) {
-  const engine = Engine.create({ positionIterations: 8, velocityIterations: 6 });
-  engine.gravity.scale = FALL_GRAVITY;
-  const quotes = items.map((it) => {
-    const body = Bodies.rectangle(it.x, it.y, it.w + MARGIN * 2, it.h + MARGIN * 2, { angle: it.a, friction: 0.4, restitution: 0.2, density: QUOTE_DENSITY });
-    Body.setStatic(body, true); // held until its turn to fall
-    return body;
-  });
-  const rand = random(5);
-  const falling = pieces.map((p) => {
-    const opts = { friction: 0.3, restitution: 0.35, density: PIECE_DENSITY };
-    const body = p.round ? Bodies.circle(p.x, p.y, p.w / 2, opts) : Bodies.rectangle(p.x, p.y, p.w, p.h, opts);
-    Body.setVelocity(body, { x: (rand() - 0.5) * 4, y: DROP_SPEED });
-    Body.setAngularVelocity(body, (rand() - 0.5) * 0.08);
-    put(p.el, { x: p.x, y: p.y, a: 0, w: p.w, h: p.h }); // in place before the first frame, never at the corner
-    return body;
-  });
-  Composite.add(engine.world, [...quotes, ...falling]);
-
-  const start = performance.now();
-  let hitAt = null;
-  let impact = { x: W / 2, y: 0 };
-  const onHit = (at) => { if (hitAt === null) { hitAt = performance.now(); if (at) impact = at; } };
-  Events.on(engine, 'collisionStart', (e) => {
-    const pair = e.pairs.find((p) => falling.includes(p.bodyA) || falling.includes(p.bodyB));
-    if (pair) onHit(pair.collision.supports?.[0] ?? pair.bodyA.position);
-  });
-
-  // A quote breaks loose once the ripple from the impact (RIPPLE px per ms) reaches it.
-  const released = items.map(() => false);
-  const release = (i) => {
-    const b = quotes[i];
-    Body.setStatic(b, false);
-    const away = Math.sign(b.position.x - impact.x) || 1;
-    Body.setVelocity(b, { x: away * (2 + rand() * KICK) , y: -rand() * KICK * 0.5 });
-    Body.setAngularVelocity(b, (rand() - 0.5) * SPIN);
-    released[i] = true;
-  };
-
-  let raf = 0, last = start, fading = false;
-  const frame = (now) => {
-    const dt = Math.min(now - last, STEP * 2);
-    last = now;
-    if (hitAt === null && now - start > NO_HIT_MS) onHit();
-    if (hitAt !== null) {
-      const since = now - hitAt;
-      for (let i = 0; i < quotes.length; i++) {
-        if (!released[i] && since * RIPPLE >= Math.hypot(items[i].x - impact.x, items[i].y - impact.y)) release(i);
-      }
-      if (!fading && since > FADE_AT_MS) { layer.classList.add('fading'); fading = true; }
-      if (since > DONE_MS) { onDone(); return; }
-    }
-    Engine.update(engine, dt);
-    quotes.forEach((b, i) => put(quoteEls[i], { x: b.position.x, y: b.position.y, a: b.angle, w: items[i].w, h: items[i].h }));
-    falling.forEach((b, i) => put(pieces[i].el, { x: b.position.x, y: b.position.y, a: b.angle, w: pieces[i].w, h: pieces[i].h }));
-    raf = requestAnimationFrame(frame);
-  };
-  raf = requestAnimationFrame(frame);
-  return () => { cancelAnimationFrame(raf); Engine.clear(engine); };
 }
