@@ -209,7 +209,7 @@ function countUp(node, reduced) {
 function Copy({ real }) {
   const hidden = real ? {} : { 'aria-hidden': true };
   const tab = real ? undefined : -1;
-  const { lead, marquee, loop, stats, principles, myMan, quotes } = ABOUT;
+  const { lead, intro, marquee, loop, stats, principles, myMan, quotes } = ABOUT;
   return (
     <div className="reel-copy" {...hidden}>
       <section className="reel-hero">
@@ -235,13 +235,18 @@ function Copy({ real }) {
         ))}
       </section>
 
+      <section className="reel-intro">
+        <p className="reel-lead" data-reveal>{intro}</p>
+      </section>
+
       <section className="reel-loop">
         <p className="label reel-kicker" data-reveal>The loop</p>
         <ol>
-          {loop.map((title, n) => (
+          {loop.map(([title, note], n) => (
             <li key={title} data-reveal style={{ '--i': n }}>
               <span className="label loop-no">0{n + 1}</span>
               <span className="loop-title"><span>{title}</span></span>
+              <span className="loop-note">{note}</span>
             </li>
           ))}
         </ol>
@@ -258,9 +263,10 @@ function Copy({ real }) {
 
       <section className="reel-principles">
         <p className="label reel-kicker" data-reveal>What I hold to</p>
-        {principles.map((word) => (
+        {principles.map(([word, note]) => (
           <div className="principle" key={word} data-reveal>
             <span className="principle-word" data-text={word}>{word}</span>
+            <p className="principle-note">{note}</p>
           </div>
         ))}
       </section>

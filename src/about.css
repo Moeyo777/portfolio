@@ -40,6 +40,10 @@
 .loop-title span { display: block; font-size: clamp(48px, 8.5vw, 150px); font-weight: 600; line-height: 0.9; letter-spacing: -0.05em;
   text-transform: uppercase; transform: translateY(105%); transition: transform 0.9s var(--ease-out) calc(var(--i, 0) * 60ms); }
 .reel-loop li.in .loop-title span { transform: none; }
+.loop-note, .principle-note { color: var(--muted); font-size: clamp(16px, 1.4vw, 22px); line-height: 1.4; }
+.loop-note { grid-column: 2; }
+.principle-note { margin-top: 6px; opacity: 0; transition: opacity 0.6s var(--ease-out) 0.3s; }
+.principle.in .principle-note { opacity: 1; }
 
 /* stats: numbers count up on arrival */
 .reel-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px; }
@@ -98,6 +102,7 @@
 @media (max-width: 760px) {
   .reel-loop li { grid-template-columns: 1fr; gap: 8px; }
   .loop-no { padding-bottom: 0; }
+  .loop-note { grid-column: auto; }
   .reel-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 40px; }
   .drift-line + .drift-line > span { -webkit-text-stroke-width: 1.5px; }
 }

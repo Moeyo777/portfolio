@@ -43,9 +43,20 @@ export const ABOUT = {
     ['Describe', 'Generate', 'Run it', 'Break it', 'Fix it', 'Ship it'],
     ['Korean in', 'Rust and JavaScript out', 'Windows', 'Web', 'Made with AI'],
   ],
-  loop: ['Describe', 'Generate', 'Try it', 'Fix or ship'],
+  intro: 'I make small tools for Windows and the web without typing code. I say what I want in Korean, AI writes it, and I test it until it holds up. Then I cut everything it doesn\'t need',
+  loop: [
+    ['Describe', 'What it should do, in plain Korean'],
+    ['Generate', 'AI writes every line'],
+    ['Try it', 'On my own PC, until something breaks'],
+    ['Fix or ship', 'Broken goes back to 01. Working ships'],
+  ],
   stats: [[5, 'tools made'], [2, 'public on GitHub'], [33, 'widgets in Wedget'], [0, 'lines typed by hand']],
-  principles: ['Small', 'Accessible', 'Private', 'Documented'],
+  principles: [
+    ['Small', 'No skips. If it doesn\'t earn its place, it\'s cut'],
+    ['Accessible', 'Free, no sign-up, clear at a glance'],
+    ['Private', 'No accounts, no tracking'],
+    ['Documented', 'What it does and how to use it, in plain words'],
+  ],
   myMan: {
     login: 'minirang',
     avatar: 'https://avatars.githubusercontent.com/u/220184520?v=4&s=320',
