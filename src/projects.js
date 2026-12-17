@@ -45,17 +45,17 @@ export const ABOUT = {
   ],
   // a hip-hop track under each step and principle: title, then who it's by
   loop: [
-    ['Describe', 'Express Yourself — N.W.A'],
-    ['Generate', 'Work It — Missy Elliott'],
-    ['Try it', 'Ready or Not — Fugees'],
+    ['Describe', 'The Message — Grandmaster Flash'],
+    ['Generate', 'Started from the Bottom — Drake'],
+    ['Try it', 'Lose Yourself — Eminem'],
     ['Fix or ship', 'Stronger — Kanye West'],
   ],
   stats: [[5, 'tools made'], [2, 'public on GitHub'], [33, 'widgets in Wedget']],
   principles: [
-    ['Small', 'Cut It — O.T. Genasis'],
-    ['Accessible', 'Everybody — Logic'],
+    ['Small', 'HUMBLE. — Kendrick Lamar'],
+    ['Accessible', 'Can I Kick It? — A Tribe Called Quest'],
     ['Private', 'None of Your Business — Salt-N-Pepa'],
-    ['Documented', 'Paper Trail — T.I.'],
+    ['Documented', 'The Blueprint — JAY-Z'],
   ],
   myMan: {
     login: 'minirang',
