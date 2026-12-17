@@ -8,18 +8,10 @@ import Footer from './components/Footer.jsx';
 import Cursor from './components/Cursor.jsx';
 import Panel, { Facts, Links } from './components/Panel.jsx';
 import AboutReel from './components/AboutReel.jsx';
-import EntryIntro from './components/EntryIntro.jsx';
 import useReducedMotion from './useReducedMotion.js';
 
 const STEP_LOCK_MS = 1200; // one wheel gesture or swipe moves one project
 const SWIPE_PX = 40;
-const SEEN_KEY = 'moeyo777-entered'; // set once the way in has played to the end
-
-// A first visit: never played here before, and motion is welcome. Storage can be blocked; then it is a first visit.
-function firstVisit() {
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return false;
-  try { return !localStorage.getItem(SEEN_KEY); } catch { return true; }
-}
 
 export default function App() {
   const [ready, setReady] = useState(false);
@@ -27,12 +19,10 @@ export default function App() {
   const [view, setView] = useState('slider');
   const reduced = useReducedMotion();
   const [panel, setPanel] = useState(null); // null | { type: 'case', project } | { type: 'about' }
-  const [intro, setIntro] = useState(firstVisit); // the way in is on screen
-  const [shown, setShown] = useState(() => !intro); // the site underneath may play its own entrance
   const count = PROJECTS.length;
 
   useEffect(() => {
-    if (view !== 'slider' || !ready || panel || intro) return undefined;
+    if (view !== 'slider' || !ready || panel) return undefined;
     let lockedUntil = 0;
     let touchY = null;
     const step = (dir) => {
@@ -63,7 +53,7 @@ export default function App() {
       removeEventListener('touchstart', onTouchStart);
       removeEventListener('touchend', onTouchEnd);
     };
-  }, [view, ready, panel, intro, count]);
+  }, [view, ready, panel, count]);
 
   const open = (i) => { setIndex(i); setView('slider'); };
 
@@ -73,7 +63,7 @@ export default function App() {
       <Header view={view} onView={setView} count={count} onAbout={() => setPanel({ type: 'about' })} />
       <main>
         {view === 'slider'
-          ? <Stage project={PROJECTS[index]} projects={PROJECTS} ready={ready && shown} reduced={reduced}
+          ? <Stage project={PROJECTS[index]} projects={PROJECTS} ready={ready} reduced={reduced}
               onCase={(project) => setPanel({ type: 'case', project })} />
           : <ListView projects={PROJECTS} current={index} onOpen={open} reduced={reduced} />}
       </main>
@@ -89,13 +79,6 @@ export default function App() {
         <Panel className="reel" reduced={reduced} onClosed={() => setPanel(null)}>
           <AboutReel reduced={reduced} />
         </Panel>
-      )}
-      {intro && (
-        <EntryIntro project={PROJECTS[0]} ready={ready} onReveal={() => setShown(true)}
-          onDone={() => {
-            try { localStorage.setItem(SEEN_KEY, '1'); } catch { /* storage blocked: it plays again next time */ }
-            setIntro(false);
-          }} />
       )}
       <Cursor />
     </div>
