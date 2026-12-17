@@ -41,11 +41,22 @@ export const ABOUT = {
   lead: 'YEH, THAT\'S WHAT I AM',
   marquee: [
     ['Describe', 'Generate', 'Run it', 'Break it', 'Fix it', 'Ship it'],
-    ['Korean in', 'Rust and JavaScript out', 'Windows', 'Web', 'Made with AI'],
+    ['Rust', 'JavaScript', 'Windows', 'Web'],
   ],
-  loop: ['Describe', 'Generate', 'Try it', 'Fix or ship'],
-  stats: [[5, 'tools made'], [2, 'public on GitHub'], [33, 'widgets in Wedget'], [0, 'lines typed by hand']],
-  principles: ['Small', 'Accessible', 'Private', 'Documented'],
+  // a hip-hop track under each step and principle: title, then who it's by
+  loop: [
+    ['Describe', 'Express Yourself — N.W.A'],
+    ['Generate', 'Work It — Missy Elliott'],
+    ['Try it', 'Ready or Not — Fugees'],
+    ['Fix or ship', 'Stronger — Kanye West'],
+  ],
+  stats: [[5, 'tools made'], [2, 'public on GitHub'], [33, 'widgets in Wedget']],
+  principles: [
+    ['Small', 'Cut It — O.T. Genasis'],
+    ['Accessible', 'Everybody — Logic'],
+    ['Private', 'None of Your Business — Salt-N-Pepa'],
+    ['Documented', 'Paper Trail — T.I.'],
+  ],
   myMan: {
     login: 'minirang',
     avatar: 'https://avatars.githubusercontent.com/u/220184520?v=4&s=320',
