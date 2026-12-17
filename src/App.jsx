@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { PROJECTS } from './projects.js';
 import Loader from './components/Loader.jsx';
 import Header from './components/Header.jsx';
@@ -7,8 +7,11 @@ import ListView from './components/ListView.jsx';
 import Footer from './components/Footer.jsx';
 import Cursor from './components/Cursor.jsx';
 import Panel, { Facts, Links } from './components/Panel.jsx';
-import AboutReel from './components/AboutReel.jsx';
 import useReducedMotion from './useReducedMotion.js';
+
+// About (and its physics engine) loads apart from the first screen, fetched once the site is up
+const loadAbout = () => import('./components/AboutReel.jsx');
+const AboutReel = lazy(loadAbout);
 
 const STEP_LOCK_MS = 1200; // one wheel gesture or swipe moves one project
 const SWIPE_PX = 40;
@@ -20,6 +23,8 @@ export default function App() {
   const reduced = useReducedMotion();
   const [panel, setPanel] = useState(null); // null | { type: 'case', project } | { type: 'about' }
   const count = PROJECTS.length;
+
+  useEffect(() => { if (ready) loadAbout(); }, [ready]);
 
   useEffect(() => {
     if (view !== 'slider' || !ready || panel) return undefined;
@@ -77,7 +82,7 @@ export default function App() {
       )}
       {panel?.type === 'about' && (
         <Panel className="reel" reduced={reduced} onClosed={() => setPanel(null)}>
-          <AboutReel reduced={reduced} />
+          <Suspense fallback={null}><AboutReel reduced={reduced} /></Suspense>
         </Panel>
       )}
       <Cursor />
