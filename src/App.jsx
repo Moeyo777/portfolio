@@ -8,7 +8,6 @@ import Footer from './components/Footer.jsx';
 import Cursor from './components/Cursor.jsx';
 import Panel, { Facts, Links } from './components/Panel.jsx';
 import AboutReel from './components/AboutReel.jsx';
-import TvIntro from './components/TvIntro.jsx';
 import useReducedMotion from './useReducedMotion.js';
 
 const STEP_LOCK_MS = 1200; // one wheel gesture or swipe moves one project
@@ -20,11 +19,10 @@ export default function App() {
   const [view, setView] = useState('slider');
   const reduced = useReducedMotion();
   const [panel, setPanel] = useState(null); // null | { type: 'case', project } | { type: 'about' }
-  const [intro, setIntro] = useState(!matchMedia('(prefers-reduced-motion: reduce)').matches); // the way into the site; it lands on About
   const count = PROJECTS.length;
 
   useEffect(() => {
-    if (view !== 'slider' || !ready || panel || intro) return undefined;
+    if (view !== 'slider' || !ready || panel) return undefined;
     let lockedUntil = 0;
     let touchY = null;
     const step = (dir) => {
@@ -55,7 +53,7 @@ export default function App() {
       removeEventListener('touchstart', onTouchStart);
       removeEventListener('touchend', onTouchEnd);
     };
-  }, [view, ready, panel, intro, count]);
+  }, [view, ready, panel, count]);
 
   const open = (i) => { setIndex(i); setView('slider'); };
 
@@ -79,10 +77,9 @@ export default function App() {
       )}
       {panel?.type === 'about' && (
         <Panel className="reel" reduced={reduced} onClosed={() => setPanel(null)}>
-          <AboutReel reduced={reduced} held={intro} />
+          <AboutReel reduced={reduced} />
         </Panel>
       )}
-      {ready && intro && <TvIntro onStart={() => setPanel({ type: 'about' })} onDone={() => setIntro(false)} />}
       <Cursor />
     </div>
   );

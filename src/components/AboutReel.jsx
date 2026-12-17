@@ -29,19 +29,8 @@ const quoteSize = (q, i) => (q.length > LONG_QUOTE ? Math.min(QUOTE_SIZES[i % QU
 // About, as one reel that never ends. It closes on a heap of quotes: scrolling on from My Man drops its letters
 // through the heap, and what falls stacks into the opening words of the next pass (towerFall.js).
 // Reveals replay on every pass; nothing here moves unless its own section is on screen.
-// held: the site intro is still playing over the reel; the scroll waits, and the first words play in once it ends.
-export default function AboutReel({ reduced, held = false }) {
+export default function AboutReel({ reduced }) {
   const scroller = useRef(null);
-
-  useEffect(() => {
-    const el = scroller.current;
-    el.style.overflowY = held ? 'hidden' : '';
-    if (held) return;
-    const reveals = [...el.querySelectorAll('.reel-hero')[1].querySelectorAll('[data-reveal]')];
-    reveals.forEach((n) => n.classList.remove('in'));
-    void el.offsetWidth;
-    reveals.forEach((n) => n.classList.add('in'));
-  }, [held]);
 
   useEffect(() => {
     const el = scroller.current;
