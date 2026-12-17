@@ -60,13 +60,11 @@ export default function AboutReel({ reduced }) {
         const stopAt = el.clientHeight * TRIGGER_AT;
         const pile = piles.find((p) => {
           const top = p.getBoundingClientRect().top - view;
-          // only where this scroll crossed the stop going down: arriving from below (scrolled up past it first) is not a fall
-          return top <= stopAt + 1 && top + moved > stopAt + 1 && top > -el.clientHeight * 0.5 && p.closest('.reel-copy').nextElementSibling;
+          // only where this scroll crossed the stop going down, however far past it ran: arriving from below
+          // (scrolled up past it first) is not a fall. Whatever it overshot, the fall's camera starts from here and eases back.
+          return top <= stopAt + 1 && top + moved > stopAt + 1 && p.closest('.reel-copy').nextElementSibling;
         });
-        if (pile) {
-          el.scrollTop += pile.getBoundingClientRect().top - view - stopAt; // a touch or key scroll that ran past comes back to the stop
-          fall(pile);
-        }
+        if (pile) fall(pile, el.scrollTop + pile.getBoundingClientRect().top - view - stopAt);
       }
     };
 
@@ -88,11 +86,11 @@ export default function AboutReel({ reduced }) {
     addEventListener('resize', onResize);
 
     // The fall: the scroll is held while it plays, and always handed back when it ends.
-    const fall = (pile) => {
+    const fall = (pile, stopAt) => {
       glide = null;
       el.style.overflowY = 'hidden';
       running = runFall({
-        scroller: el, pile, quoteEls: quotesOf(pile), items, driftPx,
+        scroller: el, pile, quoteEls: quotesOf(pile), items, driftPx, stopAt,
         onDone: () => { running = null; el.style.overflowY = ''; lastTop = el.scrollTop; velocity = 0; },
       });
     };

@@ -43,6 +43,7 @@ const PROPS_AFTER_MS = 300; // the finished tower stands this long before the pr
 const PROP_SPREAD_MS = 260;
 const TIP = 0.0016; // deg/ms²: a prop tips over backwards, faster and faster, flat in about a third of a second
 const PROP_FADE = 'opacity 0.3s ease-in';
+const RETURN_MS = 600; // a scroll that ran past the stop eases back to it first
 const ZOOM_OUT_AT_MS = 350;
 const ZOOM_OUT_MS = 1500;
 const ZOOM_IN_AFTER_MS = 420; // after the props start to go
@@ -65,7 +66,8 @@ const draw = (el, x, y, a, w, h, sx = 1, sy = 1) => {
 };
 
 // Runs the whole sequence; the scroll must already be locked. Returns a function that ends it at once, tidied up.
-export function runFall({ scroller, pile, quoteEls, items, driftPx, onDone }) {
+// stopAt: the scrollTop the fall is framed for; the page may have run past it, and the camera eases back.
+export function runFall({ scroller, pile, quoteEls, items, driftPx, stopAt, onDone }) {
   const copy = pile.closest('.reel-copy');
   const next = copy.nextElementSibling;
   const hero = next.querySelector('.reel-hero');
@@ -242,7 +244,8 @@ export function runFall({ scroller, pile, quoteEls, items, driftPx, onDone }) {
 
   // The camera: pulled back while the heap comes down, so the fall and the tower are on screen together, then in
   // again to where the opening stands. It is a transform on every copy, so the page itself never scrolls meanwhile.
-  const near = { cy: from + V / 2, s: 1 };
+  const was = { cy: from + V / 2, s: 1 }; // where the page actually stood
+  const near = { cy: (stopAt ?? from) + V / 2, s: 1 };
   const home = { cy: atHero + V / 2, s: 1 };
   const top = atHeap - V * 0.15, bottom = atHero + V * 0.85; // the heap and the opening, and room to fall between
   const far = { cy: (top + bottom) / 2, s: clamp(V / (bottom - top), ZOOM[0], ZOOM[1]) };
@@ -256,7 +259,8 @@ export function runFall({ scroller, pile, quoteEls, items, driftPx, onDone }) {
   const unshoot = () => copies.forEach((c) => { c.style.transform = ''; c.style.transformOrigin = ''; });
   const camera = (t) => {
     if (t < zoomInAt) {
-      const out = mix(near, far, easeInOut(clamp((t - ZOOM_OUT_AT_MS) / ZOOM_OUT_MS, 0, 1)));
+      const start = mix(was, near, 1 - (1 - clamp(t / RETURN_MS, 0, 1)) ** 3);
+      const out = mix(start, far, easeInOut(clamp((t - ZOOM_OUT_AT_MS) / ZOOM_OUT_MS, 0, 1)));
       cam = mix(out, close, easeInOut(clamp((t - CLOSE_AT_MS) / CLOSE_MS, 0, 1)));
     }
     else cam = mix(back ??= cam, home, easeInOut(clamp((t - zoomInAt) / ZOOM_IN_MS, 0, 1)));
@@ -395,7 +399,10 @@ export function runFall({ scroller, pile, quoteEls, items, driftPx, onDone }) {
         unshoot();
         scroller.scrollTop = atHero;
         if (t >= homeAt + HOLD_MS) { phase = 'glitch'; glitchAt = t; }
-      } else camera(t);
+      } else {
+        if (Math.abs(scroller.scrollTop - from) > 1) scroller.scrollTop = from; // a scroll the browser was still easing stops here: the camera does the moving
+        camera(t);
+      }
       raf = requestAnimationFrame(frame);
     } catch (err) {
       finish();
