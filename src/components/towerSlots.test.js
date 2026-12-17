@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { inkRows, packSlots, chooseSlots, withProps, wordRows } from './towerSlots.js';
+import { packSlots, chooseSlots, withProps, wordRows } from './towerSlots.js';
 
 // A W x H mask with ink in the given rectangles [x0, y0, x1, y1).
 function mask(W, H, rects) {
@@ -12,7 +12,7 @@ function mask(W, H, rects) {
 test('bricks fill each row of a shape edge to edge, without overlapping and without leaving it', () => {
   const W = 120, H = 60;
   const alpha = mask(W, H, [[10, 10, 110, 50]]);
-  const { slots } = chooseSlots((h) => inkRows(alpha, W, H, h), Array(40).fill(2), 40, 4, 40);
+  const { slots } = chooseSlots((h) => wordRows(alpha, W, [[10, 50]], h), Array(40).fill(2), 40, 4, 40);
   assert.ok(slots.length > 0 && slots.length <= 40);
   const rows = Map.groupBy(slots, (s) => s.row);
   for (const row of rows.values()) {
@@ -26,7 +26,7 @@ test('bricks fill each row of a shape edge to edge, without overlapping and with
 test('two separate strokes get separate bricks, and the first row is the bottom one', () => {
   const W = 100, H = 40;
   const alpha = mask(W, H, [[0, 0, 30, 40], [60, 0, 100, 40]]);
-  const rows = inkRows(alpha, W, H, 10);
+  const rows = wordRows(alpha, W, [[0, H]], 10);
   assert.deepEqual(rows[0].spans, [[0, 30], [60, 100]]);
   assert.ok(rows[0].y > rows.at(-1).y);
 });
@@ -40,14 +40,14 @@ test('packing gives up when the pieces run out', () => {
 test('a letter boundary splits a run, with a gap, even where the letters touch', () => {
   const W = 100, H = 20;
   const alpha = mask(W, H, [[0, 0, 100, 20]]);
-  const [row] = inkRows(alpha, W, H, 20, () => [50]);
+  const [row] = wordRows(alpha, W, [[0, H]], 20, () => [50]);
   assert.deepEqual(row.spans, [[0, 48], [52, 100]]);
 });
 
 test('an E gets props under its arms, down to the arm below, and none beside its open sky', () => {
   const W = 60, H = 50; // spine 0-10, arms to 60 at rows 0-10, 20-30, 40-50 (top to bottom)
   const alpha = mask(W, H, [[0, 0, 10, 50], [0, 0, 60, 10], [0, 20, 60, 30], [0, 40, 60, 50]]);
-  const rows = withProps(inkRows(alpha, W, H, 10), 10); // bottom first: 40-50, 30-40, 20-30, 10-20, 0-10
+  const rows = withProps(wordRows(alpha, W, [[0, H]], 10), 10); // bottom first: 40-50, 30-40, 20-30, 10-20, 0-10
   const props = (r) => rows[r].spans.filter((s) => s[2]).map(([a, b]) => [a, b]);
   assert.deepEqual(props(1), [[10, 60]], 'under the middle arm');
   assert.deepEqual(props(3), [[10, 60]], 'under the top arm');

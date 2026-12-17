@@ -51,6 +51,7 @@ export default function AboutReel({ reduced }) {
         if (glide !== null) glide += wrap; // an ease into the stop carries over to the same place in the other copy
         carry(el, wrap > 0 ? 0 : 1, wrap > 0 ? 1 : 0); // half of one copy becomes the same half of the other
       }
+      const moved = el.scrollTop - wrap - lastTop; // this scroll's own travel, the wrap jump taken out
       const delta = el.scrollTop - lastTop;
       if (Math.abs(delta) < height * 0.5) velocity = delta; // ignore the wrap jump itself
       lastTop = el.scrollTop;
@@ -59,7 +60,8 @@ export default function AboutReel({ reduced }) {
         const stopAt = el.clientHeight * TRIGGER_AT;
         const pile = piles.find((p) => {
           const top = p.getBoundingClientRect().top - view;
-          return top <= stopAt + 1 && top > -el.clientHeight * 0.5 && p.closest('.reel-copy').nextElementSibling;
+          // only where this scroll crossed the stop going down: arriving from below (scrolled up past it first) is not a fall
+          return top <= stopAt + 1 && top + moved > stopAt + 1 && top > -el.clientHeight * 0.5 && p.closest('.reel-copy').nextElementSibling;
         });
         if (pile) {
           el.scrollTop += pile.getBoundingClientRect().top - view - stopAt; // a touch or key scroll that ran past comes back to the stop

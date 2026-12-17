@@ -30,25 +30,6 @@ export function bandSpans(alpha, W, ys, min, bridge, cuts = []) {
   return split.filter(([a, b]) => b - a >= min);
 }
 
-// Rows `h` tall from the bottom of the ink up, each with its centre line and ink runs; cutsAt(y) gives the letter
-// boundaries on that line.
-export function inkRows(alpha, W, H, h, cutsAt = () => []) {
-  let top = -1, bottom = -1;
-  for (let y = 0; y < H; y++) {
-    let any = false;
-    for (let x = 0; x < W && !any; x++) any = alpha[y * W + x] > 127;
-    if (any) { if (top < 0) top = y; bottom = y; }
-  }
-  if (top < 0) return [];
-  const rows = [];
-  for (let y1 = bottom + 1; y1 > top; y1 -= h) {
-    const y0 = y1 - h;
-    const ys = SAMPLES.map((f) => Math.min(H - 1, Math.max(0, Math.floor(y0 + f * h))));
-    rows.push({ y: y0 + h / 2, spans: bandSpans(alpha, W, ys, MIN_SPAN * h, MIN_SPAN * h, cutsAt(y0 + h / 2)) });
-  }
-  return rows;
-}
-
 // Rows laid on each word's own ink, bottom first: every word gets an odd number of rows from its foot to its top,
 // so the bars at the top, middle and foot of an E or a B each fall on a row of their own. bands: [y0, y1) per word,
 // top word first; the gap between two words becomes a row of its own, which only props ever fill.
@@ -77,7 +58,7 @@ const minus = (spans, holes) => spans.flatMap(([a, b]) => holes.reduce((parts, [
 
 // The ink rows plus props: wherever a brick would stand over air, the room under it down to whatever holds it is
 // filled with prop bricks (flagged true), so every brick is carried while the tower goes up. The props come away
-// once it stands. Rows run bottom first, as inkRows gives them.
+// once it stands. Rows run bottom first, as wordRows gives them.
 export function withProps(rows, h) {
   const out = [];
   let above = [];
@@ -90,7 +71,7 @@ export function withProps(rows, h) {
   return out;
 }
 
-// Fill every run with bricks `h` tall (a prop run with a single plank), each sized for the unused piece that fits best (pieces keep their aspect;
+// Fill every run with bricks as tall as its row (a prop run with a single plank), each sized for the unused piece that fits best (pieces keep their aspect;
 // the last in a run is squeezed or stretched to close it). Null if it needs more than `budget` pieces.
 export function packSlots(rows, aspects, h, budget = aspects.length) {
   const free = [...aspects].sort((p, q) => p - q); // widths at height 1
