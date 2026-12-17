@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { inkRows, packSlots, chooseSlots } from './towerSlots.js';
+import { inkRows, packSlots, chooseSlots, withProps, wordRows } from './towerSlots.js';
 
 // A W x H mask with ink in the given rectangles [x0, y0, x1, y1).
 function mask(W, H, rects) {
@@ -42,4 +42,31 @@ test('a letter boundary splits a run, with a gap, even where the letters touch',
   const alpha = mask(W, H, [[0, 0, 100, 20]]);
   const [row] = inkRows(alpha, W, H, 20, () => [50]);
   assert.deepEqual(row.spans, [[0, 48], [52, 100]]);
+});
+
+test('an E gets props under its arms, down to the arm below, and none beside its open sky', () => {
+  const W = 60, H = 50; // spine 0-10, arms to 60 at rows 0-10, 20-30, 40-50 (top to bottom)
+  const alpha = mask(W, H, [[0, 0, 10, 50], [0, 0, 60, 10], [0, 20, 60, 30], [0, 40, 60, 50]]);
+  const rows = withProps(inkRows(alpha, W, H, 10), 10); // bottom first: 40-50, 30-40, 20-30, 10-20, 0-10
+  const props = (r) => rows[r].spans.filter((s) => s[2]).map(([a, b]) => [a, b]);
+  assert.deepEqual(props(1), [[10, 60]], 'under the middle arm');
+  assert.deepEqual(props(3), [[10, 60]], 'under the top arm');
+  assert.deepEqual(props(0), [], 'the bottom arm stands on the floor');
+  assert.deepEqual(props(4), [], 'nothing above the top');
+  const slots = packSlots(rows, Array(40).fill(2), 10);
+  assert.equal(slots.filter((s) => s.prop).length, 2, 'one plank under each arm');
+  assert.ok(slots.some((s) => !s.prop));
+});
+
+test('each word gets an odd number of rows on its own ink, so every bar of an E has a row', () => {
+  const W = 60, H = 120; // an E 53px tall (bars 11px) over a gap, above a 40px block
+  const alpha = mask(W, H, [[0, 0, 10, 53], [0, 0, 60, 11], [0, 21, 60, 32], [0, 42, 60, 53], [0, 70, 60, 110]]);
+  const rows = wordRows(alpha, W, [[0, 53], [70, 110]], 12);
+  const block = rows.slice(0, 3), gap = rows[3], e = rows.slice(4);
+  assert.equal(block.length, 3);
+  assert.equal(gap.spans.length, 0);
+  assert.ok(Math.abs(gap.h - 17) < 1e-9);
+  assert.equal(e.length, 5, 'odd: foot, gap, middle, gap, top');
+  assert.deepEqual([0, 2, 4].map((k) => e[k].spans), [[[0, 60]], [[0, 60]], [[0, 60]]], 'all three bars');
+  assert.deepEqual([1, 3].map((k) => e[k].spans), [[[0, 10]], [[0, 10]]], 'only the spine between them');
 });

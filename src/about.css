@@ -91,6 +91,8 @@
 /* a piece set in the tower takes the look of the word it builds: solid VIBE, outlined CODER */
 .brick-solid { background: var(--ink); color: var(--bg); box-shadow: none; transition: background-color 0.12s ease-out, color 0.12s ease-out; }
 .brick-line { background: transparent; color: var(--ink); box-shadow: inset 0 0 0 2px var(--ink); transition: background-color 0.12s ease-out; } /* the bricks stand in for the words until the glitch */
+.brick-prop { background: #151515; color: #2e2e2e; box-shadow: inset 0 0 0 1px #202020; } /* holds up an overhang while the tower goes up, then tips away */
+.reel-front { position: relative; z-index: 1; } /* while the camera is a transform, keeps the falling pieces over the next copy */
 
 
 @media (max-width: 760px) {

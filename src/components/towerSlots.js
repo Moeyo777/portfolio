@@ -49,23 +49,71 @@ export function inkRows(alpha, W, H, h, cutsAt = () => []) {
   return rows;
 }
 
-// Fill every run with bricks `h` tall, each sized for the unused piece that fits best (pieces keep their aspect;
+// Rows laid on each word's own ink, bottom first: every word gets an odd number of rows from its foot to its top,
+// so the bars at the top, middle and foot of an E or a B each fall on a row of their own. bands: [y0, y1) per word,
+// top word first; the gap between two words becomes a row of its own, which only props ever fill.
+export function wordRows(alpha, W, bands, h, cutsAt = () => []) {
+  const rows = [];
+  for (let i = bands.length - 1; i >= 0; i--) {
+    const [y0, y1] = bands[i];
+    const gap = i < bands.length - 1 ? bands[i + 1][0] - y1 : 0;
+    if (gap >= 1) rows.push({ y: y1 + gap / 2, h: gap, spans: [] });
+    const n = Math.max(3, 2 * Math.round(((y1 - y0) / h - 1) / 2) + 1);
+    const rh = (y1 - y0) / n;
+    for (let k = 0; k < n; k++) {
+      const top = y1 - (k + 1) * rh;
+      const ys = SAMPLES.map((f) => Math.min(y1 - 1, Math.max(y0, Math.floor(top + f * rh))));
+      rows.push({ y: top + rh / 2, h: rh, spans: bandSpans(alpha, W, ys, MIN_SPAN * rh, MIN_SPAN * rh, cutsAt(top + rh / 2)) });
+    }
+  }
+  return rows;
+}
+
+// Interval lists [a, b), sorted.
+const unite = (p, q) => [...p, ...q].map(([a, b]) => [a, b]).sort((m, n) => m[0] - n[0])
+  .reduce((out, [a, b]) => (out.length && a <= out.at(-1)[1] ? [...out.slice(0, -1), [out.at(-1)[0], Math.max(out.at(-1)[1], b)]] : [...out, [a, b]]), []);
+const minus = (spans, holes) => spans.flatMap(([a, b]) => holes.reduce((parts, [c, d]) => parts.flatMap(([p, q]) =>
+  (d <= p || c >= q ? [[p, q]] : [...(c > p ? [[p, c]] : []), ...(d < q ? [[d, q]] : [])])), [[a, b]]));
+
+// The ink rows plus props: wherever a brick would stand over air, the room under it down to whatever holds it is
+// filled with prop bricks (flagged true), so every brick is carried while the tower goes up. The props come away
+// once it stands. Rows run bottom first, as inkRows gives them.
+export function withProps(rows, h) {
+  const out = [];
+  let above = [];
+  for (let r = rows.length - 1; r >= 0; r--) {
+    const ink = rows[r].spans;
+    const props = minus(above, ink).filter(([a, b]) => b - a >= MIN_SPAN * (rows[r].h ?? h));
+    out[r] = { ...rows[r], spans: [...ink.map(([a, b]) => [a, b, false]), ...props.map(([a, b]) => [a, b, true])].sort((m, n) => m[0] - n[0]) };
+    above = unite(ink, props);
+  }
+  return out;
+}
+
+// Fill every run with bricks `h` tall (a prop run with a single plank), each sized for the unused piece that fits best (pieces keep their aspect;
 // the last in a run is squeezed or stretched to close it). Null if it needs more than `budget` pieces.
 export function packSlots(rows, aspects, h, budget = aspects.length) {
-  const free = aspects.map((a) => a * h).sort((p, q) => p - q);
+  const free = [...aspects].sort((p, q) => p - q); // widths at height 1
   const slots = [];
   for (let r = 0; r < rows.length; r++) {
-    for (const [a, b] of rows[r].spans) {
+    const rh = rows[r].h ?? h;
+    for (const [a, b, prop = false] of rows[r].spans) {
+      if (prop) { // a prop is one plank, the widest piece left stretched across the whole gap: it never shows
+        if (!free.length || slots.length >= budget) return null;
+        free.pop();
+        slots.push({ row: r, x: (a + b) / 2, y: rows[r].y, w: b - a, h: rh, prop, taken: false });
+        continue;
+      }
       let x = a;
-      while (b - x >= MIN_SPAN * h) {
+      while (b - x >= MIN_SPAN * rh) {
         if (!free.length || slots.length >= budget) return null;
         const room = b - x;
         let k = free.length - 1;
-        while (k > 0 && free[k] > room + FIT_SLACK * h) k--;
-        const [natural] = free.splice(k, 1);
+        while (k > 0 && free[k] * rh > room + FIT_SLACK * rh) k--;
+        const natural = free.splice(k, 1)[0] * rh;
         let w = Math.min(natural, room);
-        if (room - w < MIN_SPAN * h) w = room; // nothing would fit the rest, so this one closes the run
-        slots.push({ row: r, x: x + w / 2, y: rows[r].y, w, h, taken: false });
+        if (room - w < MIN_SPAN * rh) w = room; // nothing would fit the rest, so this one closes the run
+        slots.push({ row: r, x: x + w / 2, y: rows[r].y, w, h: rh, prop, taken: false });
         x += w;
       }
     }
